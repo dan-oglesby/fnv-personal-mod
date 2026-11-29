@@ -2,6 +2,8 @@
 ; Change them from the console, e.g. player.AuxVarSetFlt "_mhStr" 1.5
 ;   _mhSet  settings version; each version's block runs once, in rising order (later versions go
 ;           after this block as < 2, < 3 and so on)
+float fB
+
 begin Function {}
 	if eval (player.AuxVarGetFlt "_mhSet") < 1
 		player.AuxVarSetFlt "_mhSet" 1
@@ -13,5 +15,17 @@ begin Function {}
 		player.AuxVarSetFlt "_mhSpan" 19	; F above comfort for +100 percent thirst (85 + 19 = 104, the Mojave peak)
 		player.AuxVarSetFlt "_mhSeason" 0	; 0 = fixed summer profile, 1 = follow GameMonth
 		player.AuxVarSetFlt "_mhPA" 0.15	; share of the heat effect left in powered power armor
+	endif
+	if eval (player.AuxVarGetFlt "_mhSet") < 2
+		; version 2 (2026-11-29): heat thirst is charged as damage now (Tick.txt). Thirst an earlier
+		; version put into the base value can't be drunk away, so it's moved into damage once, where
+		; water clears it. The base is otherwise 0: the game's own thirst never touches it.
+		player.AuxVarSetFlt "_mhSet" 2
+		let fB := player.GetBaseAV Dehydration
+		if fB > 0
+			player.SetAV Dehydration 0
+			player.DamageAV Dehydration fB
+			print "Mojave Heat: moved " + $fB + " points of heat thirst where water can clear it"
+		endif
 	endif
 end

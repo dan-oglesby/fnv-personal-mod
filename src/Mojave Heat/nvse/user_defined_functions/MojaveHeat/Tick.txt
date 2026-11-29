@@ -14,8 +14,9 @@
 ;    Time is measured from GameDaysPassed, so nothing is lost while this doesn't run. A jump of more
 ;    than 0.1 game hours (wait, sleep, fast travel, long dialogue) is integrated in quarter-hour
 ;    steps over the curve (up to 24 h, activity 1) and charged at once. Thirst builds in "_mhAcc"
-;    (saved) and is charged in whole points every 10 seconds by raising Dehydration's base value (GetBaseAV,
-;    SetAV), the value drinking lowers, so it clears as usual.
+;    (saved) and is charged in whole points every 10 seconds with DamageAV Dehydration, where the
+;    game keeps thirst and water clears it (2026-11-29; it used to raise the base value, which
+;    drinking can't lower).
 int iIn
 int iMon
 int iNew
@@ -245,15 +246,18 @@ begin Function {}
 		if iN >= 10 || iApply == 1
 			let fGot := Floor fAcc
 			if fGot >= 1
-				let fBaseD := player.GetBaseAV Dehydration	; raise the base value, as the game's own thirst does (a ModAV
-				let fBaseD += fGot	; would leave a lasting modifier that drinking never clears)
-				; heat never takes you past 950 by itself (1000 kills): a long sleep or wait in the heat
-				; is charged at once, and must not be what kills you on waking (review 2026-11-18)
-				if fBaseD > 950
-					let fBaseD := 950
+				; charged as damage (2026-11-29): Hardcore thirst lives in Dehydration's damage modifier and
+				; water takes it off with RestoreAV, so thirst added there can be drunk away. It used to
+				; raise the base value instead, which no bottle can lower, so heat thirst never went away.
+				; Heat never takes you past 950 by itself (1000 kills): a long sleep or wait in the heat is
+				; charged at once, and must not be what kills you on waking (review 2026-11-18)
+				let fBaseD := player.GetAV Dehydration
+				let fBaseD := 950 - fBaseD
+				if fBaseD > fGot
+					let fBaseD := fGot
 				endif
-				if eval fBaseD > (player.GetBaseAV Dehydration)
-					player.SetAV Dehydration fBaseD
+				if fBaseD > 0
+					player.DamageAV Dehydration fBaseD
 				endif
 				let fAcc -= fGot
 			endif
