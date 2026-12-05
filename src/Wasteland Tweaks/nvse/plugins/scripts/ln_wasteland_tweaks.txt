@@ -42,6 +42,16 @@
 ; 5. Stewie Tweaks settings, in NVSE/Plugins/Tweaks/INIs/WastelandTweaks.ini (read at launch): Bloody
 ;    Mess bursts only the limb your killing shot hit (2026-11-18), instead of sometimes taking off
 ;    limbs you never hit.
+;
+; 6. Save repairs (2026-12-05, WastelandTweaks/SaveRepair.txt): a reference whose saved data crashes
+;    the game whenever its cell loads is removed once, on load, with a message asking you to save and
+;    reload. Now: mole rat 00168CA5 southwest of Novac (issue #24).
+
+; save repairs first, before the world around you finishes loading
+let ref rTwFix := CompileScript "WastelandTweaks/SaveRepair.txt"
+if eval IsFormValid rTwFix
+	call rTwFix
+endif
 
 if eval (player.AuxVarGetFlt "_twInit") < 1
 	player.AuxVarSetFlt "_twInit" 1
