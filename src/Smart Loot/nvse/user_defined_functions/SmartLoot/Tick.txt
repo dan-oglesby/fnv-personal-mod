@@ -11,7 +11,13 @@
 ;    in reach, 30-100 ms per pass in the open world, once or twice a second while you walked: a
 ;    rhythmic stutter Engine Watch caught (hitches 1.0 and 1.5 s apart, 31x an even spread).
 ; 3. Then up to 10 pickups (an enemy's things are made yours first, so it's no theft): loose items by activating them for you (the same as pressing E: their
-;    scripts run and the game adds them as usual), then containers and corpses (Box.txt).
+;    scripts run and the game adds them as usual), then plants, then containers and corpses (Box.txt).
+; Plants (2026-12-05): a harvestable plant in reach whose produce is food or drink (banana yucca,
+;    barrel cactus, prickly pear, maize...) is harvested by activating it for you, when the produce
+;    is something Judge.txt would take (the "food, drink... up to 5 of each" rule and the carry
+;    reserve). Which plants, and what each grows, comes from the generated Flora.txt (built from the
+;    load order by tools/gen_food_flora.py): "*_slProd" on the plant's base form. A harvested plant is
+;    "destroyed" until its cell resets, so GetDestroyed skips it. Off: player.AuxVarSetFlt "_slPlantOff" 1.
 int iInv
 int iT
 int iActs
@@ -23,6 +29,7 @@ int iLeft
 int iLvl
 int iTickN
 int iDead
+int iFlora
 string_var sLog
 int iOwn
 float fRad
@@ -31,6 +38,7 @@ array_var aRefs
 array_var aEntry
 array_var aLoose
 array_var aBoxes
+array_var aPlant
 array_var aPers
 ref rRef
 ref rPlaced
@@ -43,6 +51,7 @@ ref rNote
 ref rWS
 ref rPC
 ref rAlways
+ref rProd
 
 begin Function {}
 	if player.GetDead
@@ -106,6 +115,21 @@ begin Function {}
 	player.AuxVarSetFlt "*_slLastF" fX
 
 	let fRad := player.AuxVarGetFlt "_slRad"
+	; food and water plants: registered once a session from the generated Flora.txt ("*_slFlN" is
+	; the number registered plus one, or -1 when Flora.txt is missing or failed to compile)
+	let iFlora := player.AuxVarGetFlt "*_slFlN"
+	if iFlora == 0
+		let rFn := CompileScript "SmartLoot/Flora.txt"
+		let iFlora := -1
+		if eval IsFormValid rFn
+			let iFlora := call rFn
+			let iFlora += 1
+		endif
+		player.AuxVarSetFlt "*_slFlN" iFlora
+	endif
+	if eval (player.AuxVarGetFlt "_slPlantOff") == 1
+		let iFlora := -1
+	endif
 	; a placed reference, not a base record (Placed.txt; skipped if it failed to compile)
 	let rPlaced := CompileScript "SmartLoot/Placed.txt"
 	if eval IsPluginInstalled "Scan Null Fix"
@@ -127,6 +151,16 @@ begin Function {}
 				let rRef := aEntry["value"]
 				Ar_Append aRefs rRef
 			loop
+		endif
+		; activators (21), for the food and water plants
+		if iFlora > 1
+			let aPers := player.GetRefs 21 1 0 fRad
+			if eval aPers != Ar_Null
+				foreach aEntry <- aPers
+					let rRef := aEntry["value"]
+					Ar_Append aRefs rRef
+				loop
+			endif
 		endif
 	else
 		let aRefs := player.GetRefs 0 1 0 fRad
@@ -186,6 +220,7 @@ begin Function {}
 	let rAlways := BuildRef (GetModIndex "SmartLoot.esp") 2052	; SLAlwaysTake
 	let aLoose := Ar_Construct "array"
 	let aBoxes := Ar_Construct "array"
+	let aPlant := Ar_Construct "array"
 	foreach aEntry <- aRefs
 		let rRef := aEntry["value"]
 		if eval (IsFormValid rRef) == 0 || rRef == player
@@ -228,6 +263,13 @@ begin Function {}
 			Ar_Append aLoose rRef
 		elseif eval (ListGetFormIndex rAlways rBase) >= 0
 			Ar_Append aLoose rRef	; casino chips, caravan money and the like
+		elseif iType == 21 && iFlora > 1
+			let rProd := AuxVarGetRef "*_slProd" 0 rBase
+			if eval IsFormValid rProd
+				if eval (rRef.GetDestroyed) == 0
+					Ar_Append aPlant rRef	; a food or water plant not yet harvested
+				endif
+			endif
 		endif
 	loop
 
@@ -275,6 +317,45 @@ begin Function {}
 		endif
 	loop
 
+	; plants: harvested as if you pressed E (their own script adds the produce and marks them picked)
+	foreach aEntry <- aPlant
+		if iActs >= 10
+			break
+		endif
+		let rRef := aEntry["value"]
+		if eval (IsFormValid rRef) == 0 || rRef.GetDisabled || rRef.GetDestroyed
+			continue
+		endif
+		if eval (rRef.HasLoaded3D) == 0
+			continue
+		endif
+		let rBase := rRef.GetBaseObject
+		let rProd := AuxVarGetRef "*_slProd" 0 rBase
+		if eval (IsFormValid rProd) == 0
+			continue
+		endif
+		; someone's crop is left alone (an enemy's is fair game, as with loose items)
+		let iOwn := call rOwned rRef
+		if iOwn == 1
+			continue
+		endif
+		if eval (call rJudge rProd 1) < 1
+			continue
+		endif
+		if iOwn == 2
+			rRef.SetOwnership
+		endif
+		let iHave := player.GetItemCount rProd
+		rRef.Activate player 1
+		let iActs += 1
+		if eval (player.AuxVarGetFlt "_slDebug") == 1
+			let iTake := player.GetItemCount rProd
+			let iTake -= iHave
+			let sLog := sv_Construct "plant %i %n harvested: %n +%.0f" rRef rRef rProd iTake
+			PrintF "SmartLoot.log" sLog
+		endif
+	loop
+
 	let rFn := CompileScript "SmartLoot/Box.txt"
 	foreach aEntry <- aBoxes
 		if iActs >= 10
@@ -294,5 +375,6 @@ begin Function {}
 	let aPers := Ar_Null
 	let aLoose := Ar_Null
 	let aBoxes := Ar_Null
+	let aPlant := Ar_Null
 	let aEntry := Ar_Null
 end

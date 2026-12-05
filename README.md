@@ -387,6 +387,15 @@ pickup sound, unless that sound is already playing.
 | Anything else | worth at least 10 caps a pound | off, 5, 10, 20, 50 |
 | Quest items | left | take or leave |
 
+**Plants:** a harvestable plant in reach whose produce feeds you or quenches thirst is harvested as
+you pass, as if you pressed E: banana yucca, barrel cactus, prickly pear, Nevada agave, honey
+mesquite, maize, pinto, jalapeño, buffalo gourd, cave fungus, and the herbs that also count as
+Hardcore food (xander root, broc flower, white horse nettle). The produce goes through the same rules
+as any other food (up to 5 of each by default, and never your last 25 lb of carry weight), and
+someone else's crop is left alone. The list is built from your load order at build time
+(`tools/gen_food_flora.py`, local only), so modded plants scripted the vanilla way are included.
+Turn it off with `player.AuxVarSetFlt "_slPlantOff" 1`.
+
 **Carry weight:** weighted items never use your last 25 lb of carry weight (0, 10, 25 or 50).
 
 **Containers and corpses:** corpses are always fair game. A container or loose item is taken from
