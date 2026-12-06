@@ -128,8 +128,9 @@ item the same way (`EquipItem` on the aid item), so all of that still applies; i
 Every 5 seconds of play (not in menus or while paused) it checks whether you are smoking, by
 looking for a worn lit smoke the same way the mod does. If not, it counts the time since the last
 one went out and, after the chosen break, lights the next: ordinary cigarettes first, then
-cigarillos, then cigars. Lucky cigarettes are left for you. With no loose smokes it opens a
-pack, or else a carton, and lights one from it on the next check. It never lights up while
+cigarillos, then cigars. With no loose smokes it opens a pack, or else a carton, and lights
+one from it on the next check. Lucky cigarettes come last, only when nothing else is left to
+smoke or open (on you, then in the cheat terminal's storage). It never lights up while
 something else is worn in the mouth slot (lighting up would take it off).
 
 The "only when craving" setting lights up when you have Nicotine Withdrawal (its Agility effect,

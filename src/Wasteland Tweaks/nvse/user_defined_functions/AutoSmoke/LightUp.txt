@@ -1,8 +1,9 @@
 ; Auto Smoke: light the next smoke, as if used from the Pip-Boy (EquipItem on the aid item runs
-; the smoking mod's own script). Order: cigarettes, then cigarillos, then cigars. Lucky cigarettes
-; are left for you to smoke yourself. With no loose smokes, opens a pack, or else a carton, if
-; that setting is on; the next check lights one from it. With none on you, the same come out of
-; the cheat terminal's personal storage, if it's installed (WastelandTweaks/Stash.txt).
+; the smoking mod's own script). Order: cigarettes, then cigarillos, then cigars. With no loose smokes,
+; opens a pack, or else a carton, if that setting is on; the next check lights one from it. With none
+; on you, the same come out of the cheat terminal's personal storage, if it's installed
+; (WastelandTweaks/Stash.txt). Lucky cigarettes come last (2026-12-05): only when there is nothing
+; else to smoke or open, on you or in storage, first from your inventory, then from storage.
 ; Returns 0 lit one, 1 opened a pack or carton, 2 something is in your mouth slot (a gas mask or
 ; similar, which lighting up would take off), 3 nothing to smoke.
 int iPlugin
@@ -81,7 +82,23 @@ begin Function {}
 			endif
 		loop
 	endif
-	if iLit == 0
-		SetFunctionValue 3
+	if iLit == 1
+		return
 	endif
+	; last of all: a Lucky cigarette (AidCigaretteLucky 0x00D99B), yours first, then from storage
+	let rCig := BuildRef iPlugin 55707
+	if eval (player.GetItemCount rCig) > 0
+		player.EquipItem rCig 0 1
+		SetFunctionValue 0
+		return
+	endif
+	if eval IsFormValid rStash
+		let iGot := call rStash rCig 1
+		if iGot > 0
+			player.EquipItem rCig 0 1
+			SetFunctionValue 0
+			return
+		endif
+	endif
+	SetFunctionValue 3
 end
