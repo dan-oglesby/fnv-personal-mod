@@ -206,6 +206,11 @@ if eval IsModLoaded "SmartLoot.esp"
 		if eval (IsFormValid rInit)
 			call rInit
 		endif
+		; learning: every shot you fire (Shot.txt; JIP, the player only, cheap: it just takes notes)
+		let ref rShot := CompileScript "SmartLoot/Shot.txt"
+		if eval (IsFormValid rShot)
+			SetOnFireWeaponEventHandler rShot 1 player
+		endif
 		let ref rAlways := CompileScript "SmartLoot/AlwaysTake.txt"
 		if eval (IsFormValid rAlways)
 			call rAlways

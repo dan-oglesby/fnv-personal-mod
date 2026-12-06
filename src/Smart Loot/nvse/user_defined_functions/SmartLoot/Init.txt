@@ -4,29 +4,38 @@
 ref rSurv
 
 begin Function {}
-	if eval (player.AuxVarGetFlt "_slInit") >= 9
+	if eval (player.AuxVarGetFlt "_slInit") >= 10
+		return
+	endif
+	; version 10 (2026-12-05): learning (docs/smart-loot-engine.md), for every save
+	player.AuxVarSetFlt "_slLearn" 1	; learn from what you fire and the armor you fight (0 = off)
+	player.AuxVarSetFlt "_slHalf" 3		; what you did fades by half every 3 hours of play
+	player.AuxVarSetFlt "_slSupply" 3	; carry ammo for 3 hours of play at your recent rate
+	player.AuxVarSetFlt "_slAmmoSell" 0	; 1 = still take any ammo worth the caps per pound, to sell
+	if eval (player.AuxVarGetFlt "_slInit") == 9
+		player.AuxVarSetFlt "_slInit" 10
 		return
 	endif
 	; version 9 (2026-11-18): the debug trace on again (SmartLoot.log in the game folder) while the
 	; Legion hit squads' corpses are reported unlooted; turn it off with player.AuxVarSetFlt "_slDebug" 0
 	player.AuxVarSetFlt "_slDebug" 1
 	if eval (player.AuxVarGetFlt "_slInit") == 8
-		player.AuxVarSetFlt "_slInit" 9
+		player.AuxVarSetFlt "_slInit" 10
 		return
 	endif
 	player.AuxVarSetFlt "_slCells" 200	; added in version 8: energy ammo kept as suit fuel, per kind
 	if eval (player.AuxVarGetFlt "_slInit") == 7
-		player.AuxVarSetFlt "_slInit" 9
+		player.AuxVarSetFlt "_slInit" 10
 		return
 	endif
 	; version 7: the debug trace off again, looting confirmed working (2026-11-16)
 	if eval (player.AuxVarGetFlt "_slInit") == 6
-		player.AuxVarSetFlt "_slInit" 9
+		player.AuxVarSetFlt "_slInit" 10
 		return
 	endif
 	player.AuxVarSetFlt "_slAjar" 1	; added in settings version 6: searched containers stay slightly open
 	if eval (player.AuxVarGetFlt "_slInit") == 5
-		player.AuxVarSetFlt "_slInit" 9
+		player.AuxVarSetFlt "_slInit" 10
 		return
 	endif
 	; the debug trace: version 5 turned it on while corpse currency was being missed, 7 off, 9 on
@@ -41,11 +50,11 @@ begin Function {}
 		if eval (player.AuxVarGetFlt "_slInit") < 2
 			player.AuxVarSetFlt "_slEnemy" 1
 		endif
-		player.AuxVarSetFlt "_slInit" 9
+		player.AuxVarSetFlt "_slInit" 10
 		return
 	endif
 	; a new save: every setting at its default
-	player.AuxVarSetFlt "_slInit" 9
+	player.AuxVarSetFlt "_slInit" 10
 	player.AuxVarSetFlt "_slBatt" 4		; fission batteries kept while you own power armor (Fission Power)
 	let rSurv := CompileScript "SmartLoot/InitSurvival.txt"
 	call rSurv

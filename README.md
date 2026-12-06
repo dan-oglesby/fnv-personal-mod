@@ -397,6 +397,32 @@ someone else's crop is left alone. The list is built from your load order at bui
 (`tools/gen_food_flora.py`, local only), so modded plants scripted the vanilla way are included.
 Turn it off with `player.AuxVarSetFlt "_slPlantOff" 1`.
 
+**Learning (2026-12-05):** Smart Loot watches how you fight and loots for that. Every shot you fire
+is noted: the weapon, the ammo and its rounds, and the damage threshold of whatever is under your
+crosshair. The counts fade by half every 3 hours of play, so recent habits count most. Once you've
+fired 20 shots lately:
+- **Ammo** for each carried weapon is kept to what you'd fire in 3 hours of play at your recent
+  rate. That's never less than two magazines (at least 12 rounds) and never more than the ammo cap.
+- **The best kind** of that ammo gets the whole amount. Best means the most damage per hit through
+  the armor you've been shooting, judged from each kind's ammo effects. So hollow point wins
+  against soft targets and armor piercing against heavy armor. A worse kind only fills what the
+  better ones you carry don't cover, and a kind under half the best's damage is left.
+- **Ammo is no longer taken just for its caps value.**
+- **Weapons** are compared by DPS against that armor. Only weapon skills you actually use keep a
+  "best" of their own, so a knife you never swing doesn't make every better knife worth carrying.
+- **Before learning starts,** everything works as before.
+
+The ammo effects come from your load order at build time (`tools/gen_ammo_profiles.py`, local only).
+The debug log (`SmartLoot.log`) gets a `learn:` line whenever an ammo target changes.
+
+Settings:
+- `_slLearn` 0 turns learning off.
+- `_slHalf` sets the hours of play for habits to fade by half (default 3).
+- `_slSupply` sets the hours of ammo to carry (default 3).
+- `_slAmmoSell` 1 also takes other ammo worth the caps per pound, to sell.
+
+See `docs/smart-loot-engine.md`.
+
 **Carry weight:** weighted items never use your last 25 lb of carry weight (0, 10, 25 or 50).
 
 **Containers and corpses:** corpses are always fair game. A container or loose item is taken from

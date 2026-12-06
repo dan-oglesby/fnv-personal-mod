@@ -1,0 +1,219 @@
+; Smart Loot learning: how much of each ammo type a carried weapon wants (docs/smart-loot-engine.md).
+; Run by Want.txt for each weapon you carry, once learning is on ("*_slLrn" 1).
+; 1. How much ammo the weapon's group needs: the rounds of all the ammo types it can fire that you
+;    have fired lately (fading counts, Decay.txt), as a rate per hour of play, times "_slSupply"
+;    hours (default 3). Never under two magazines (at least 12 rounds), never over "_slAmmo".
+; 2. Which ammo is best: each type's damage per hit through the armor you have been fighting
+;    ("_slDT", Learn.txt), from its ammo effects (AmmoFx.txt, generated): damage x"*_slDmgM", the
+;    target's DT x"*_slDTM" plus "*_slDTA", at least 20% of the hit, less 3% for each extra x1 of
+;    weapon wear ("*_slCondM"). Hollow point wins against soft targets, armor piercing against
+;    heavy armor.
+; 3. The best type is wanted up to the full need. A worse one only fills what the better ones you
+;    carry don't cover, and one under half the best's damage isn't wanted at all.
+; Result: "*_slTgt" on each ammo type (the most any weapon wants), valid for this rebuild only
+; ("*_slTgtV" = the player's "*_slWV"); Judge.txt takes ammo up to it.
+int iRkN
+int iRkK
+int iRkJ
+int iRkClip
+int iRkTgt
+int iRkOwn
+int iRkV
+int iRkOld
+float fRkUse
+float fRkRate
+float fRkAge
+float fRkH
+float fRkS
+float fRkB
+float fRkDT
+float fRkM
+float fRkT
+float fRkHit
+float fRkNet
+float fRkBest
+float fRkSc
+float fRkNeed
+float fRkCover
+array_var aRkAm
+array_var aRkSc
+ref rRkW
+ref rRkL
+ref rRkA
+ref rRkBox
+ref rRkDecay
+
+begin Function {rRkW}
+	if eval (IsFormValid rRkW) == 0
+		return
+	endif
+	let rRkL := GetWeaponAmmo rRkW
+	if eval (IsFormValid rRkL) == 0
+		return
+	endif
+	let rRkDecay := CompileScript "SmartLoot/Decay.txt"
+	if eval (IsFormValid rRkDecay) == 0
+		return
+	endif
+	; the ammo effects table, once a session ("*_slFxN": types registered + 1, or -1 if missing)
+	if eval (player.AuxVarGetFlt "*_slFxN") == 0
+		let rRkA := CompileScript "SmartLoot/AmmoFx.txt"
+		let iRkN := -1
+		if eval IsFormValid rRkA
+			let iRkN := call rRkA
+			let iRkN += 1
+		endif
+		player.AuxVarSetFlt "*_slFxN" iRkN
+	endif
+	let aRkAm := Ar_Construct "array"
+	let aRkSc := Ar_Construct "array"
+	if eval (GetType rRkL) == 41
+		Ar_Append aRkAm rRkL
+	else
+		let iRkN := ListGetCount rRkL
+		let iRkK := 0
+		while iRkK < iRkN
+			let rRkA := ListGetNthForm rRkL iRkK
+			if eval IsFormValid rRkA
+				if eval (GetType rRkA) == 41
+					Ar_Append aRkAm rRkA
+				endif
+			endif
+			let iRkK += 1
+		loop
+	endif
+	let iRkN := Ar_Size aRkAm
+	if iRkN < 1
+		return
+	endif
+
+	; 1. the need
+	let fRkUse := 0
+	let iRkK := 0
+	while iRkK < iRkN
+		let rRkA := aRkAm[iRkK]
+		let fRkM := call rRkDecay rRkA 0
+		let fRkUse += fRkM
+		let iRkK += 1
+	loop
+	let fRkH := player.AuxVarGetFlt "_slHalf"
+	if fRkH <= 0
+		let fRkH := 3
+	endif
+	let fRkS := player.AuxVarGetFlt "_slSupply"
+	if fRkS <= 0
+		let fRkS := 3
+	endif
+	; a fading count settles at rate x half-life / ln 2; with less history than that, it's the
+	; rate x the time since learning began
+	let fRkAge := fRkH / 0.6931
+	let fRkT := player.AuxVarGetFlt "_slClock"
+	let fRkT -= player.AuxVarGetFlt "_slClk0"
+	if fRkT < fRkAge
+		let fRkAge := fRkT
+	endif
+	; at least an hour, so the first few shots don't read as a high rate
+	if fRkAge < 1
+		let fRkAge := 1
+	endif
+	let fRkRate := fRkUse / fRkAge
+	let fRkNeed := fRkRate * fRkS
+	let iRkClip := GetWeaponClipRounds rRkW
+	let iRkClip *= 2
+	if iRkClip < 12
+		let iRkClip := 12
+	endif
+	if fRkNeed < iRkClip
+		let fRkNeed := iRkClip
+	endif
+	let iRkK := player.AuxVarGetFlt "_slAmmo"
+	if iRkK > 0 && fRkNeed > iRkK
+		let fRkNeed := iRkK
+	endif
+
+	; 2. each type's damage through the armor you fight
+	let fRkB := GetAttackDamage rRkW
+	let fRkB *= 0.9
+	if fRkB <= 0
+		let fRkB := 10
+	endif
+	let fRkDT := player.AuxVarGetFlt "_slDT"
+	let fRkBest := 0
+	let iRkK := 0
+	while iRkK < iRkN
+		let rRkA := aRkAm[iRkK]
+		let fRkM := AuxVarGetFlt "*_slDmgM" 0 rRkA
+		if fRkM <= 0
+			let fRkM := 1
+		endif
+		let fRkHit := fRkB * fRkM
+		let fRkM := AuxVarGetFlt "*_slDTM" 0 rRkA
+		if fRkM <= 0
+			let fRkM := 1
+		endif
+		let fRkT := fRkDT * fRkM
+		let fRkT += AuxVarGetFlt "*_slDTA" 0 rRkA
+		if fRkT < 0
+			let fRkT := 0
+		endif
+		let fRkNet := fRkHit - fRkT
+		if eval fRkNet < (fRkHit * 0.2)
+			let fRkNet := fRkHit * 0.2
+		endif
+		let fRkM := AuxVarGetFlt "*_slCondM" 0 rRkA
+		if fRkM > 1
+			let fRkNet *= 1 - 0.03 * (fRkM - 1)
+		endif
+		Ar_Append aRkSc fRkNet
+		if fRkNet > fRkBest
+			let fRkBest := fRkNet
+		endif
+		let iRkK += 1
+	loop
+
+	; 3. what each type is wanted up to
+	let iRkV := player.AuxVarGetFlt "*_slWV"
+	let iRkK := 0
+	while iRkK < iRkN
+		let rRkA := aRkAm[iRkK]
+		let fRkSc := aRkSc[iRkK]
+		let iRkTgt := 0
+		if eval fRkSc >= (fRkBest * 0.5)
+			; rounds you carry of better types (boxed rounds count, as in Judge.txt)
+			let fRkCover := 0
+			let iRkJ := 0
+			while iRkJ < iRkN
+				if eval aRkSc[iRkJ] > fRkSc
+					let rRkL := aRkAm[iRkJ]
+					let iRkOwn := player.GetItemCount rRkL
+					let rRkBox := AuxVarGetRef "*_abBox" 0 rRkL
+					if eval IsFormValid rRkBox
+						let iRkOwn += (player.GetItemCount rRkBox) * (AuxVarGetFlt "*_abN" 0 rRkL)
+					endif
+					let fRkCover += iRkOwn
+				endif
+				let iRkJ += 1
+			loop
+			let iRkTgt := Floor (fRkNeed - fRkCover)
+			if iRkTgt < 0
+				let iRkTgt := 0
+			endif
+		endif
+		; the most any of your weapons wants
+		if eval (AuxVarGetFlt "*_slTgtV" 0 rRkA) == iRkV
+			let iRkOld := AuxVarGetFlt "*_slTgt" 0 rRkA
+			if iRkOld > iRkTgt
+				let iRkTgt := iRkOld
+			endif
+		endif
+		AuxVarSetFlt "*_slTgt" iRkTgt 0 rRkA
+		AuxVarSetFlt "*_slTgtV" iRkV 0 rRkA
+		; the debug trace, when a type's target changes
+		if eval (player.AuxVarGetFlt "_slDebug") == 1 && (AuxVarGetFlt "*_slTgtL" 0 rRkA) != (iRkTgt + 1)
+			let iRkOld := iRkTgt + 1
+			AuxVarSetFlt "*_slTgtL" iRkOld 0 rRkA
+			PrintF "SmartLoot.log" "learn: %n for %n: keep %.0f (score %.1f of best %.1f, fired %.0f lately, armor DT %.1f)" rRkA rRkW iRkTgt fRkSc fRkBest fRkUse fRkDT
+		endif
+		let iRkK += 1
+	loop
+end

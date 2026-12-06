@@ -17,6 +17,11 @@
 ;   AlwaysTake.txt).
 ;   aid with weight (food, drink...): up to the set number of each.
 ;   anything else: if it is worth at least the set caps per pound.
+; Learning (2026-12-05, docs/smart-loot-engine.md), once Want.txt has turned it on ("*_slLrn" 1):
+;   ammo for your weapons is taken up to what Rank.txt worked out from what you fire and the armor
+;   you fight ("*_slTgt": the best type up to your need, worse types only to fill a gap), and ammo
+;   is no longer taken just for its value unless "_slAmmoSell" is 1. Weapons are judged by DPS
+;   against that armor (Eff.txt), and only skills you use keep a best of their own.
 ; Weighted items are then limited so the carry-weight reserve is never used.
 int iType
 int iTake
@@ -35,6 +40,9 @@ ref rItem
 ref rAbBox
 int iHave
 int iBoxed
+int iNoVal
+int iLrnJ
+ref rEffJ
 
 begin Function {rItem, iHave}
 	SetFunctionValue 0
@@ -78,6 +86,8 @@ begin Function {rItem, iHave}
 	endif
 
 	let iTake := 0
+	let iNoVal := 0
+	let iLrnJ := player.AuxVarGetFlt "*_slLrn"
 	let iOwn := player.GetItemCount rItem
 	let iPlug := GetModIndex "SmartLoot.esp"
 	if iType == 41
@@ -90,7 +100,19 @@ begin Function {rItem, iHave}
 			let iOwn += iBoxed
 		endif
 		let rList := BuildRef iPlug 2049
-		if eval (ListGetFormIndex rList rItem) >= 0
+		if eval iLrnJ == 1 && (player.AuxVarGetFlt "_slAmmoSell") == 0
+			let iNoVal := 1
+		endif
+		if eval (ListGetFormIndex rList rItem) >= 0 && iLrnJ == 1 && (AuxVarGetFlt "*_slTgtV" 0 rItem) == (player.AuxVarGetFlt "*_slWV")
+			; learned: up to this type's target
+			let iCap := AuxVarGetFlt "*_slTgt" 0 rItem
+			if iCap > iOwn
+				let iTake := iCap - iOwn
+				if iTake > iHave
+					let iTake := iHave
+				endif
+			endif
+		elseif eval (ListGetFormIndex rList rItem) >= 0
 			let iCap := player.AuxVarGetFlt "_slAmmo"
 			let iTake := iHave
 			if iCap > 0
@@ -114,7 +136,12 @@ begin Function {rItem, iHave}
 		if eval (ListGetFormIndex rList rItem) >= 0
 			let iTake := 1
 		elseif eval (player.AuxVarGetFlt "_slWeap") >= 0
-			let fDps := GetCalculatedWeaponDPS rItem
+			let rEffJ := CompileScript "SmartLoot/Eff.txt"
+			if eval IsFormValid rEffJ
+				let fDps := call rEffJ rItem
+			else
+				let fDps := GetCalculatedWeaponDPS rItem
+			endif
 			let iSkill := GetWeaponSkill rItem
 			let fBest := 0
 			if (iSkill > 0) && (iSkill < 80)
@@ -161,7 +188,7 @@ begin Function {rItem, iHave}
 		endif
 	endif
 	; anything not already wanted: worth enough per pound?
-	if iTake < 1
+	if iTake < 1 && iNoVal == 0
 		let fSet := player.AuxVarGetFlt "_slRatio"
 		if fSet > 0
 			if fVal >= fSet * fWt

@@ -1,0 +1,102 @@
+; Smart Loot learning (2026-12-05, docs/smart-loot-engine.md): run by Tick.txt on every pass, in
+; combat too, before anything is looted.
+; 1. The play clock "_slClock": hours of play, counted from GameDaysPassed (game time over the
+;    TimeScale is real time). A jump of more than 5 seconds between passes is a wait, a sleep, fast
+;    travel or a load and doesn't count, so what you used fades with play, not with game days.
+; 2. Folds the shots Shot.txt noted into the fading counts (Decay.txt): rounds per ammo type,
+;    shots per weapon, and all shots on the player.
+; 3. The armor you fight: the damage threshold of what you shot at, averaged slowly into "_slDT"
+;    (each pass's shots move it 2% each toward their average, at most 20% a pass; "_slDTN" counts
+;    passes with samples). Rank.txt and Eff.txt use it to judge ammo and weapons.
+int iLnN
+int iLnK
+float fLnGd
+float fLnLast
+float fLnTs
+float fLnSec
+float fLnClk
+float fLnN
+float fLnAll
+float fLnS
+float fLnC
+float fLnDT
+float fLnA
+ref rLnF
+ref rLnDecay
+
+begin Function {}
+	if eval (player.AuxVarGetFlt "_slLearn") == 0
+		return
+	endif
+	; 1. the play clock
+	let fLnGd := GameDaysPassed
+	let fLnLast := player.AuxVarGetFlt "*_slGD"
+	player.AuxVarSetFlt "*_slGD" fLnGd
+	if fLnLast > 0 && fLnGd > fLnLast
+		let fLnTs := TimeScale
+		if fLnTs <= 0
+			let fLnTs := 30
+		endif
+		let fLnSec := (fLnGd - fLnLast) * 86400 / fLnTs
+		if fLnSec < 5
+			let fLnClk := player.AuxVarGetFlt "_slClock"
+			let fLnClk += fLnSec / 3600
+			player.AuxVarSetFlt "_slClock" fLnClk
+		endif
+	endif
+	; 2. shots into the fading counts
+	let iLnN := player.AuxVarGetFlt "*_slPN"
+	if iLnN > 0
+		let rLnDecay := CompileScript "SmartLoot/Decay.txt"
+		let fLnAll := 0
+		let iLnK := 0
+		while iLnK < iLnN
+			let rLnF := player.AuxVarGetRef "*_slPF" iLnK
+			let iLnK += 1
+			if eval IsFormValid rLnF
+				let fLnN := AuxVarGetFlt "*_slShot" 0 rLnF
+				AuxVarSetFlt "*_slShot" 0 0 rLnF
+				if eval fLnN > 0 && (IsFormValid rLnDecay)
+					call rLnDecay rLnF fLnN
+					if eval (GetType rLnF) == 40
+						let fLnAll += fLnN
+					endif
+				endif
+			endif
+		loop
+		player.AuxVarErase "*_slPF"
+		player.AuxVarSetFlt "*_slPN" 0
+		if eval fLnAll > 0 && (IsFormValid rLnDecay)
+			let rLnF := player
+			call rLnDecay rLnF fLnAll
+			; when learning began, for the rate while there's less history than the fade time
+			if eval (player.AuxVarGetFlt "_slClk0") <= 0
+				let fLnClk := player.AuxVarGetFlt "_slClock"
+				let fLnClk += 0.0001
+				player.AuxVarSetFlt "_slClk0" fLnClk
+			endif
+		endif
+	endif
+	; 3. the armor you fight
+	let fLnC := player.AuxVarGetFlt "*_slDTc"
+	if fLnC > 0
+		let fLnS := player.AuxVarGetFlt "*_slDTs"
+		player.AuxVarSetFlt "*_slDTs" 0
+		player.AuxVarSetFlt "*_slDTc" 0
+		let fLnS := fLnS / fLnC
+		let fLnN := player.AuxVarGetFlt "_slDTN"
+		if fLnN < 1
+			let fLnDT := fLnS
+		else
+			let fLnA := 0.02 * fLnC
+			if fLnA > 0.2
+				let fLnA := 0.2
+			endif
+			let fLnDT := player.AuxVarGetFlt "_slDT"
+			let fLnDT += fLnA * (fLnS - fLnDT)
+		endif
+		player.AuxVarSetFlt "_slDT" fLnDT
+		let fLnN += 1
+		player.AuxVarSetFlt "_slDTN" fLnN
+	endif
+end

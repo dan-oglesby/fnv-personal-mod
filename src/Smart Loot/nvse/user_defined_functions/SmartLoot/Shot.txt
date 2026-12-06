@@ -1,0 +1,68 @@
+; Smart Loot learning: runs on every shot you fire (JIP SetOnFireWeaponEventHandler, registered for
+; the player only by ln_smart_loot.txt; rShWpn is the weapon). Kept cheap: it only notes the shot,
+; and Learn.txt folds the notes into the fading counts on its next pass.
+;   - the weapon: one shot ("*_slShot" on the weapon; its skill then counts as one you use)
+;   - the ammo it fired (GetPlayerCurrentAmmo): its rounds per shot (GetWeaponAmmoUse)
+;   - the armor you shoot at: the damage threshold of the actor under your crosshair, if any
+;     ("*_slDTs" sum and "*_slDTc" count on the player)
+; Forms with notes waiting are listed in "*_slPF" (indexed, "*_slPN" of them). Melee and unarmed
+; attacks count for the weapon and skill, with no ammo. The event doesn't fire with god mode on.
+int iShUse
+int iShN
+float fShN
+float fShDT
+ref rShWpn
+ref rShAm
+ref rShTg
+
+begin Function {rShWpn}
+	if eval (IsFormValid rShWpn) == 0
+		return
+	endif
+	if eval (player.AuxVarGetFlt "_slLearn") == 0
+		return
+	endif
+	let fShN := AuxVarGetFlt "*_slShot" 0 rShWpn
+	if fShN == 0
+		let iShN := player.AuxVarGetFlt "*_slPN"
+		player.AuxVarSetRef "*_slPF" rShWpn iShN
+		let iShN += 1
+		player.AuxVarSetFlt "*_slPN" iShN
+	endif
+	let fShN += 1
+	AuxVarSetFlt "*_slShot" fShN 0 rShWpn
+	; the ammo, for weapons that use any
+	if eval IsFormValid (GetWeaponAmmo rShWpn)
+		let rShAm := GetPlayerCurrentAmmo
+		if eval IsFormValid rShAm
+			let iShUse := GetWeaponAmmoUse rShWpn
+			if iShUse < 1
+				let iShUse := 1
+			endif
+			let fShN := AuxVarGetFlt "*_slShot" 0 rShAm
+			if fShN == 0
+				let iShN := player.AuxVarGetFlt "*_slPN"
+				player.AuxVarSetRef "*_slPF" rShAm iShN
+				let iShN += 1
+				player.AuxVarSetFlt "*_slPN" iShN
+			endif
+			let fShN += iShUse
+			AuxVarSetFlt "*_slShot" fShN 0 rShAm
+		endif
+	endif
+	; what you're shooting at
+	let rShTg := GetCrosshairRef
+	if eval IsFormValid rShTg
+		if eval rShTg.IsActor
+			if eval (rShTg.GetDead) == 0
+				let fShDT := rShTg.GetAV DamageThreshold
+				let fShN := player.AuxVarGetFlt "*_slDTs"
+				let fShN += fShDT
+				player.AuxVarSetFlt "*_slDTs" fShN
+				let fShN := player.AuxVarGetFlt "*_slDTc"
+				let fShN += 1
+				player.AuxVarSetFlt "*_slDTc" fShN
+			endif
+		endif
+	endif
+end

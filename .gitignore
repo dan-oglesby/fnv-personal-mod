@@ -8,3 +8,4 @@ src/Ammo Boxing/AmmoBoxing.esp
 src/Ammo Boxing/nvse/user_defined_functions/AmmoBoxing/Table.txt
 src/Smart Loot/nvse/user_defined_functions/SmartLoot/Flora.txt
 local/
+src/Smart Loot/nvse/user_defined_functions/SmartLoot/AmmoFx.txt

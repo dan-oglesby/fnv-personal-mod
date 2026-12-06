@@ -1,0 +1,35 @@
+; Smart Loot learning: a fading count kept on a form (docs/smart-loot-engine.md). Adds fDcAdd to the
+; count on rDcF and returns it, after fading it by how long you have played since it last changed:
+; it halves every "_slHalf" hours of play (default 3), so what you did recently counts most and old
+; habits fade. Kept in the co-save: "_slU" (the count) and "_slUT" (when, on the play clock
+; "_slClock", hours of play counted by Learn.txt). Used for each ammo type (rounds fired), each
+; weapon (shots) and the player (all shots).
+float fDcAdd
+float fDcU
+float fDcT
+float fDcNow
+float fDcH
+ref rDcF
+
+begin Function {rDcF, fDcAdd}
+	SetFunctionValue 0
+	if eval (IsFormValid rDcF) == 0
+		return
+	endif
+	let fDcNow := player.AuxVarGetFlt "_slClock"
+	let fDcH := player.AuxVarGetFlt "_slHalf"
+	if fDcH <= 0
+		let fDcH := 3
+	endif
+	let fDcU := AuxVarGetFlt "_slU" 0 rDcF
+	let fDcT := AuxVarGetFlt "_slUT" 0 rDcF
+	if fDcU > 0 && fDcNow > fDcT
+		let fDcU := fDcU * (0.5 ^ ((fDcNow - fDcT) / fDcH))
+	endif
+	if fDcAdd != 0 || fDcU > 0
+		let fDcU += fDcAdd
+		AuxVarSetFlt "_slU" fDcU 0 rDcF
+		AuxVarSetFlt "_slUT" fDcNow 0 rDcF
+	endif
+	SetFunctionValue fDcU
+end

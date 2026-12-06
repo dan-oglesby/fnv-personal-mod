@@ -8,6 +8,13 @@
 ; - "*_slDPS" (temporary): your best DPS per weapon skill, index = the skill's actor value code,
 ;   and index 0 = your best DPS overall. DPS is the Pip-Boy's own figure (JohnnyGuitar's
 ;   GetCalculatedWeaponDPS: your skills, perks and ammo, at full condition).
+; Learning (2026-12-05, docs/smart-loot-engine.md), once "_slLearn" is on and you have fired at least
+; 20 shots lately ("*_slLrn" 1; before that everything works as it did):
+; - DPS is taken against the armor you have been fighting (Eff.txt).
+; - only skills you use count for "*_slDPS": a weapon skill none of your recent shots used (under
+;   5% of them), and not the equipped weapon's, keeps no best, so a weapon of that skill must beat
+;   your best overall ("*_slSkU" marks the skills you use).
+; - each carried weapon's ammo gets a target (Rank.txt), rebuilt every time ("*_slWV" counts rebuilds).
 int iPlug
 int iNum
 int iIdx
@@ -25,6 +32,13 @@ ref rItem
 ref rAm
 ref rEntry
 ref rIm
+ref rWEff
+ref rWRank
+ref rWDecay
+ref rWEq
+int iWLrn
+float fWAll
+float fWUse
 
 begin Function {}
 	let iPlug := GetModIndex "SmartLoot.esp"
@@ -34,10 +48,29 @@ begin Function {}
 	ListClear rAmmoL
 	ListClear rModL
 	ListClear rRepL
+	; learning on? (see above)
+	let iK := player.AuxVarGetFlt "*_slWV"
+	let iK += 1
+	player.AuxVarSetFlt "*_slWV" iK
+	let iWLrn := 0
+	let fWAll := 0
+	let rWEff := CompileScript "SmartLoot/Eff.txt"
+	let rWRank := CompileScript "SmartLoot/Rank.txt"
+	let rWDecay := CompileScript "SmartLoot/Decay.txt"
+	if eval (player.AuxVarGetFlt "_slLearn") == 1 && (IsFormValid rWDecay)
+		let rWEq := player
+		let fWAll := call rWDecay rWEq 0
+		if fWAll >= 20
+			let iWLrn := 1
+		endif
+	endif
+	player.AuxVarSetFlt "*_slLrn" iWLrn
+	let rWEq := player.GetEquippedObject 5
 	; indexed aux arrays must be filled in order: zero every slot first
 	let iIdx := 0
 	while iIdx < 80
 		player.AuxVarSetFlt "*_slDPS" 0 iIdx
+		player.AuxVarSetFlt "*_slSkU" 0 iIdx
 		let iIdx += 1
 	loop
 
@@ -86,8 +119,21 @@ begin Function {}
 			let iK += 1
 		loop
 		; best DPS for its skill, and overall
-		let fDps := GetCalculatedWeaponDPS rItem
 		let iSkill := GetWeaponSkill rItem
+		if eval (IsFormValid rWEff)
+			let fDps := call rWEff rItem
+		else
+			let fDps := GetCalculatedWeaponDPS rItem
+		endif
+		if iWLrn == 1 && iSkill > 0 && iSkill < 80
+			let fWUse := call rWDecay rItem 0
+			if eval fWUse >= (fWAll * 0.05) || rItem == rWEq
+				player.AuxVarSetFlt "*_slSkU" 1 iSkill
+			endif
+			if eval IsFormValid rWRank
+				call rWRank rItem
+			endif
+		endif
 		if (iSkill > 0) && (iSkill < 80)
 			let fBest := player.AuxVarGetFlt "*_slDPS" iSkill
 			if fDps > fBest
@@ -99,6 +145,17 @@ begin Function {}
 			player.AuxVarSetFlt "*_slDPS" fDps 0
 		endif
 	loop
+
+	; learning: skills you don't use keep no best of their own
+	if iWLrn == 1
+		let iIdx := 1
+		while iIdx < 80
+			if eval (player.AuxVarGetFlt "*_slSkU" iIdx) == 0
+				player.AuxVarSetFlt "*_slDPS" 0 iIdx
+			endif
+			let iIdx += 1
+		loop
+	endif
 
 	; repair copies: the equipped weapon (slot 5) under the set condition
 	if eval (player.AuxVarGetFlt "_slRep") > 0

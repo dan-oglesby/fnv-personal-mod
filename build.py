@@ -35,6 +35,7 @@ import gen_needs_meters  # noqa: E402
 import gen_load_order_patch  # noqa: E402
 import gen_ammo_boxes  # noqa: E402
 import gen_food_flora  # noqa: E402
+import gen_ammo_profiles  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 STAGING = Path(os.environ.get("APPDATA", "")) / "Vortex" / "falloutnv" / "mods"
@@ -136,6 +137,7 @@ def main(argv):
     if exchange_sim.main():         # the exchange's maths, checked offline
         sys.exit("build stopped: Wasteland Exchange simulation failed")
     gen_food_flora.main()           # local only: Smart Loot's food and water plants, from the load order
+    gen_ammo_profiles.main()        # local only: Smart Loot's ammo effects, from the load order
     if check_scripts.main():        # a script that would not compile in game stops the build
         sys.exit("build stopped: fix the script problems above")
     make_plugins.main()             # the small item plugins some mods use as their menu item

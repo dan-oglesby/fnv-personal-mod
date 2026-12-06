@@ -1,0 +1,34 @@
+; Smart Loot learning: a weapon's DPS against the armor you have been fighting (docs/smart-loot-engine.md).
+; Returns its Pip-Boy DPS (JohnnyGuitar's GetCalculatedWeaponDPS) times the share of each hit that
+; gets through: the game takes the target's damage threshold off every hit (per pellet for a
+; shotgun), but never more than 80% of it. A hit is taken as 90% of the weapon's base damage
+; (GetAttackDamage; skill scales it by about that much), and the threshold is the learned "_slDT".
+; Before anything is learned ("*_slLrn" not 1, see Want.txt) it returns the plain DPS, as before.
+float fEfDps
+float fEfHit
+float fEfDT
+float fEfNet
+ref rEfW
+
+begin Function {rEfW}
+	SetFunctionValue 0
+	if eval (IsFormValid rEfW) == 0
+		return
+	endif
+	let fEfDps := GetCalculatedWeaponDPS rEfW
+	if eval (player.AuxVarGetFlt "*_slLrn") != 1
+		SetFunctionValue fEfDps
+		return
+	endif
+	let fEfHit := GetAttackDamage rEfW
+	let fEfHit *= 0.9
+	let fEfDT := player.AuxVarGetFlt "_slDT"
+	if fEfHit > 0 && fEfDT > 0
+		let fEfNet := fEfHit - fEfDT
+		if eval fEfNet < (fEfHit * 0.2)
+			let fEfNet := fEfHit * 0.2
+		endif
+		let fEfDps := fEfDps * fEfNet / fEfHit
+	endif
+	SetFunctionValue fEfDps
+end
