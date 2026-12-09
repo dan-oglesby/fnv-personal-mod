@@ -1,0 +1,116 @@
+; Lifetime Wear: the check, once a second of play (not in menus, not while paused).
+; Watches four equipment slots: the weapon (5), upper body (2), head (0) and hat (10), where every
+; weapon and piece of armor with a condition sits. An item in two slots (a helmet in head and hat)
+; counts once. For each, its condition now against a second ago ("*_lwF" the item and "*_lwH" its
+; condition, by slot, temporary):
+;   - the same item, lower: wear, the difference (Wear.txt). A drop of more than 5% of its full
+;     condition in one second is taken as a swap between identical copies, not wear.
+;   - the same item, higher: a repair. Nothing to do: repairs never give life back.
+;   - a different item: just equipped (Seen.txt: tells you if it's past half its life).
+; Every 10th check, Sweep.txt forgets item types you no longer carry.
+; slot weight: light (four slots and a few aux variables; Sweep.txt's loop runs every 10 s over only
+; the item types that have taken wear)
+int iLwK
+int iLwSlot
+int iLwN
+float fLwMax
+float fLwCur
+float fLwLast
+float fLwD
+array_var aLwSlots
+ref rLwF
+ref rLwLast
+ref rLwA
+ref rLwB
+ref rLwC
+ref rLwFn
+
+begin Function {}
+	if eval (player.AuxVarGetFlt "_lwOn") == 0
+		return
+	endif
+	if player.GetDead
+		return
+	endif
+	let aLwSlots := Ar_List 5, 2, 0, 10
+	let rLwA := 0
+	let rLwB := 0
+	let rLwC := 0
+	; after a load: learn what is equipped (indexed aux variables are filled in order)
+	if eval (player.AuxVarGetFlt "*_lwOk") == 0
+		let iLwK := 0
+		while iLwK < 4
+			let iLwSlot := aLwSlots[iLwK]
+			let rLwF := player.GetEquippedObject iLwSlot
+			let fLwCur := 0
+			if eval IsFormValid rLwF
+				let fLwCur := player.GetEquippedCurrentHealth iLwSlot
+			endif
+			player.AuxVarSetRef "*_lwF" rLwF iLwK
+			player.AuxVarSetFlt "*_lwH" fLwCur iLwK
+			let iLwK += 1
+		loop
+		player.AuxVarSetFlt "*_lwOk" 1
+		return
+	endif
+	let iLwK := 0
+	while iLwK < 4
+		let iLwSlot := aLwSlots[iLwK]
+		let rLwF := player.GetEquippedObject iLwSlot
+		let fLwCur := 0
+		let fLwMax := 0
+		if eval IsFormValid rLwF
+			let fLwMax := GetHealth rLwF
+			if eval rLwF == rLwA || rLwF == rLwB || rLwF == rLwC
+				; already counted in an earlier slot
+				let fLwMax := 0
+			endif
+		endif
+		if fLwMax > 0
+			let fLwCur := player.GetEquippedCurrentHealth iLwSlot
+			let rLwLast := player.AuxVarGetRef "*_lwF" iLwK
+			if eval rLwF == rLwLast
+				let fLwLast := player.AuxVarGetFlt "*_lwH" iLwK
+				let fLwD := fLwLast - fLwCur
+				if eval fLwD > 0 && fLwD <= (fLwMax * 0.05)
+					let rLwFn := CompileScript "LifetimeWear/Wear.txt"
+					if eval IsFormValid rLwFn
+						call rLwFn rLwF fLwD iLwSlot
+					endif
+				endif
+			else
+				let rLwFn := CompileScript "LifetimeWear/Seen.txt"
+				if eval IsFormValid rLwFn
+					call rLwFn rLwF
+				endif
+			endif
+		endif
+		; the item may be gone now (worn out): read it again
+		let rLwF := player.GetEquippedObject iLwSlot
+		let fLwCur := 0
+		if eval IsFormValid rLwF
+			let fLwCur := player.GetEquippedCurrentHealth iLwSlot
+		endif
+		player.AuxVarSetRef "*_lwF" rLwF iLwK
+		player.AuxVarSetFlt "*_lwH" fLwCur iLwK
+		if iLwK == 0
+			let rLwA := rLwF
+		elseif iLwK == 1
+			let rLwB := rLwF
+		elseif iLwK == 2
+			let rLwC := rLwF
+		endif
+		let iLwK += 1
+	loop
+	; every 10th check: forget item types you no longer carry
+	let iLwN := player.AuxVarGetFlt "*_lwSw"
+	let iLwN += 1
+	if iLwN >= 10
+		let iLwN := 0
+		let rLwFn := CompileScript "LifetimeWear/Sweep.txt"
+		if eval IsFormValid rLwFn
+			call rLwFn
+		endif
+	endif
+	player.AuxVarSetFlt "*_lwSw" iLwN
+end

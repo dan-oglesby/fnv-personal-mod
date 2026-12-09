@@ -1,0 +1,43 @@
+; Lifetime Wear (2026-12-08): nothing lasts forever. Every weapon and piece of armor can take only
+; so much wear in its life. Repairs bring back its condition, never its life: once the wear it has
+; taken reaches its lifetime, it's done. You get a message, it comes off, and it turns into scrap
+; metal (half its weight, rounded down; light clothing leaves nothing).
+;
+; - Lifetime: "_lwLife" times the item's full condition (default 10: ten times over from new to
+;   broken). Tougher items last longer.
+; - What counts: every point of condition your equipped weapon or worn armor loses, from firing,
+;   hits or anything else. Gear only wears while you use it, so that's all of it. Repairs and
+;   condition gained any way don't count back.
+; - Warnings ("_lwWarn" 1, the default): at 75% and 90% of its life used. Equipping something past
+;   half its life tells you how much is used. "_lwWarn" 0: no warnings, it just dies.
+; - Quest items never wear out.
+; - The game keeps no history for one copy among identical items, so the wear is kept per item
+;   type: copies of the same weapon or armor you carry share one history. Once you have carried
+;   none of a type for "_lwForget" game days (default 1), its history is forgotten, so a copy
+;   found or bought later starts fresh.
+;
+; Settings (saved with the game): player.AuxVarSetFlt "_lwOn" 0 switches it off (wear stops
+; counting); "_lwLife" 20 makes things last twice as long.
+; Run by JIP LN NVSE's script runner (ln_: new game and every load). The check runs once a second
+; of play (LifetimeWear/Tick.txt), started at its own slot (tools/timer_slots.py).
+; Needs xNVSE 6.2.8+ and JIP LN NVSE. No plugin.
+
+if eval (player.AuxVarGetFlt "_lwInit") < 1
+	player.AuxVarSetFlt "_lwInit" 1
+	player.AuxVarSetFlt "_lwOn" 1
+	player.AuxVarSetFlt "_lwLife" 10
+	player.AuxVarSetFlt "_lwWarn" 1
+	player.AuxVarSetFlt "_lwForget" 1
+	MessageEx "Lifetime Wear: weapons and armor now wear out for good in the end"
+endif
+; what was equipped is learned again after a load
+player.AuxVarSetFlt "*_lwOk" 0
+
+let ref rLwTick := CompileScript "LifetimeWear/Tick.txt"
+let ref rLwTrue := CompileScript "LifetimeWear/Always.txt"
+let ref rStart := CompileScript "LifetimeWear/Start.txt"
+if eval (IsFormValid rLwTick) && (IsFormValid rLwTrue) && (IsFormValid rStart)
+	CallAfterSeconds 0.025 rStart 1 rLwTick rLwTrue 1 20	; timer slot 0.025 s (tools/timer_slots.py)
+else
+	print "Lifetime Wear: its script functions failed to compile, so nothing wears out. Details: nvse.log"
+endif

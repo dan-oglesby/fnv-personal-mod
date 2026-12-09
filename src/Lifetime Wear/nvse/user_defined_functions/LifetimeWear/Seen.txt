@@ -1,0 +1,31 @@
+; Lifetime Wear: rSnF was just equipped. If it is past half its life, say how much is used (with
+; warnings on, "_lwWarn" 1).
+float fSnW
+float fSnLife
+float fSnPct
+ref rSnF
+
+begin Function {rSnF}
+	if eval (IsFormValid rSnF) == 0
+		return
+	endif
+	if eval (player.AuxVarGetFlt "_lwWarn") != 1
+		return
+	endif
+	let fSnW := AuxVarGetFlt "_lwW" 0 rSnF
+	if fSnW <= 0
+		return
+	endif
+	let fSnLife := player.AuxVarGetFlt "_lwLife"
+	if fSnLife <= 0
+		let fSnLife := 10
+	endif
+	let fSnLife *= GetHealth rSnF
+	if fSnLife <= 0
+		return
+	endif
+	let fSnPct := fSnW * 100 / fSnLife
+	if fSnPct >= 50
+		MessageEx "%n: %.0f percent of its life used" rSnF fSnPct
+	endif
+end

@@ -1,0 +1,112 @@
+; Lifetime Wear: adds fWrD points of wear to the equipped item rWrF (in slot iWrSlot), and wears it
+; out when its life is used up. Kept in the co-save, on the item's base form:
+;   "_lwW"  wear taken in its life, in condition points
+;   "_lwM"  the last warning given (75 or 90)
+;   "_lwL"  1 while the type is on the player's list of worn types ("_lwT", "_lwTN"; Sweep.txt)
+; Its life is "_lwLife" (default 10) times its full condition (GetHealth).
+; Worn out: a message, it comes off, the copy you wore is removed (the one with its condition, when
+; you carry several: xNVSE GetInvRefsForItem and RemoveMeIR, after the loop), and you get Scrap Metal
+; (FalloutNV.esm 0x031944) for half its weight, rounded down. Its history is cleared, so other
+; copies you carry start fresh.
+int iWrSlot
+int iWrN
+int iWrScrap
+int iWrDone
+float fWrD
+float fWrW
+float fWrLife
+float fWrPct
+float fWrCur
+float fWrBest
+float fWrH
+array_var aWrRefs
+array_var aWrEl
+ref rWrF
+ref rWrInv
+ref rWrPick
+ref rWrScrapF
+
+begin Function {rWrF, fWrD, iWrSlot}
+	if eval (IsFormValid rWrF) == 0
+		return
+	endif
+	if eval IsQuestItem rWrF
+		return
+	endif
+	let fWrLife := player.AuxVarGetFlt "_lwLife"
+	if fWrLife <= 0
+		let fWrLife := 10
+	endif
+	let fWrLife *= GetHealth rWrF
+	if fWrLife <= 0
+		return
+	endif
+	let fWrW := AuxVarGetFlt "_lwW" 0 rWrF
+	let fWrW += fWrD
+	AuxVarSetFlt "_lwW" fWrW 0 rWrF
+	; on the list of worn types, for Sweep.txt
+	if eval (AuxVarGetFlt "_lwL" 0 rWrF) == 0
+		AuxVarSetFlt "_lwL" 1 0 rWrF
+		let iWrN := player.AuxVarGetFlt "_lwTN"
+		player.AuxVarSetRef "_lwT" rWrF iWrN
+		let iWrN += 1
+		player.AuxVarSetFlt "_lwTN" iWrN
+	endif
+	let fWrPct := fWrW * 100 / fWrLife
+	if fWrPct < 100
+		if eval (player.AuxVarGetFlt "_lwWarn") == 1
+			if eval fWrPct >= 90 && (AuxVarGetFlt "_lwM" 0 rWrF) < 90
+				AuxVarSetFlt "_lwM" 90 0 rWrF
+				MessageEx "Your %n is close to the end: %.0f percent of its life used" rWrF fWrPct
+			elseif eval fWrPct >= 75 && (AuxVarGetFlt "_lwM" 0 rWrF) < 75
+				AuxVarSetFlt "_lwM" 75 0 rWrF
+				MessageEx "Your %n is showing its age: %.0f percent of its life used" rWrF fWrPct
+			endif
+		endif
+		return
+	endif
+
+	; worn out
+	let fWrCur := player.GetEquippedCurrentHealth iWrSlot
+	player.UnequipItem rWrF 0 1
+	let iWrDone := 0
+	if eval (player.GetItemCount rWrF) > 1
+		; several copies: remove the one whose condition matches the copy you wore
+		let aWrRefs := player.GetInvRefsForItem rWrF
+		if eval aWrRefs != Ar_Null
+			let fWrBest := 999999
+			let rWrPick := 0
+			foreach aWrEl <- aWrRefs
+				let rWrInv := aWrEl["value"]
+				if eval IsFormValid rWrInv
+					let fWrH := rWrInv.GetCurrentHealth
+					let fWrH := Abs (fWrH - fWrCur)
+					if fWrH < fWrBest
+						let fWrBest := fWrH
+						let rWrPick := rWrInv
+					endif
+				endif
+			loop
+			if eval IsFormValid rWrPick
+				rWrPick.RemoveMeIR
+				let iWrDone := 1
+			endif
+		endif
+	endif
+	if iWrDone == 0
+		player.RemoveItem rWrF 1 1
+	endif
+	let iWrScrap := Floor ((GetWeight rWrF) / 2)
+	if iWrScrap > 0
+		let rWrScrapF := BuildRef 0 203076	; Scrap Metal (FalloutNV.esm 0x031944)
+		if eval IsFormValid rWrScrapF
+			player.AddItem rWrScrapF iWrScrap 1
+		endif
+		MessageEx "Your %n has worn out for good: %.0f scrap metal" rWrF iWrScrap
+	else
+		MessageEx "Your %n has worn out for good" rWrF
+	endif
+	AuxVarSetFlt "_lwW" 0 0 rWrF
+	AuxVarSetFlt "_lwM" 0 0 rWrF
+	PrintF "LifetimeWear.log" "%n worn out (life %.0f condition points)" rWrF fWrLife
+end

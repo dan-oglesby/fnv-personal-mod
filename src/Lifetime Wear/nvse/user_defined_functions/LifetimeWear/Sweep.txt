@@ -1,0 +1,66 @@
+; Lifetime Wear: forgets the history of item types you no longer carry (every 10 s, from Tick.txt).
+; Goes through the list of worn types ("_lwT", "_lwTN" on the player). A type you carry none of
+; gets the day it went missing ("_lwZ" on its base form, GameDaysPassed); after "_lwForget" game
+; days (default 1) still missing, its wear is cleared and it leaves the list, so a copy you find or
+; buy later starts fresh. Carry one again before then and the history stays. A type whose wear was
+; cleared (worn out) also leaves the list.
+int iSwN
+int iSwK
+float fSwZ
+float fSwDays
+array_var aSwKeep
+ref rSwF
+
+begin Function {}
+	let iSwN := player.AuxVarGetFlt "_lwTN"
+	if iSwN < 1
+		return
+	endif
+	let fSwDays := player.AuxVarGetFlt "_lwForget"
+	if fSwDays <= 0
+		let fSwDays := 1
+	endif
+	let aSwKeep := Ar_Construct "array"
+	let iSwK := 0
+	while iSwK < iSwN
+		let rSwF := player.AuxVarGetRef "_lwT" iSwK
+		let iSwK += 1
+		if eval (IsFormValid rSwF) == 0
+			continue
+		endif
+		if eval (AuxVarGetFlt "_lwW" 0 rSwF) <= 0
+			AuxVarSetFlt "_lwL" 0 0 rSwF
+			continue
+		endif
+		if eval (player.GetItemCount rSwF) > 0
+			AuxVarSetFlt "_lwZ" 0 0 rSwF
+			Ar_Append aSwKeep rSwF
+			continue
+		endif
+		let fSwZ := AuxVarGetFlt "_lwZ" 0 rSwF
+		if fSwZ <= 0
+			let fSwZ := GameDaysPassed
+			AuxVarSetFlt "_lwZ" fSwZ 0 rSwF
+			Ar_Append aSwKeep rSwF
+		elseif eval (GameDaysPassed - fSwZ) >= fSwDays
+			AuxVarSetFlt "_lwW" 0 0 rSwF
+			AuxVarSetFlt "_lwM" 0 0 rSwF
+			AuxVarSetFlt "_lwZ" 0 0 rSwF
+			AuxVarSetFlt "_lwL" 0 0 rSwF
+		else
+			Ar_Append aSwKeep rSwF
+		endif
+	loop
+	let iSwN := Ar_Size aSwKeep
+	if eval iSwN == (player.AuxVarGetFlt "_lwTN")
+		return
+	endif
+	player.AuxVarErase "_lwT"
+	let iSwK := 0
+	while iSwK < iSwN
+		let rSwF := aSwKeep[iSwK]
+		player.AuxVarSetRef "_lwT" rSwF iSwK
+		let iSwK += 1
+	loop
+	player.AuxVarSetFlt "_lwTN" iSwN
+end
