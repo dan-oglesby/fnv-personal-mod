@@ -376,7 +376,7 @@ pickup sound, unless that sound is already playing.
 
 | Rule | Default | Choices |
 |---|---|---|
-| Every currency (caps, NCR dollars, Legion coins, pre-war money, caravan money, casino chips, Sierra Madre chips), NCR dogtags, skill magazines and bobby pins, quest flag or not | always | |
+| Every currency (caps, NCR dollars, Legion coins, pre-war money, caravan money, casino chips, Sierra Madre chips), Sunset Sarsaparilla star caps, NCR dogtags, skill magazines and bobby pins, quest flag or not | always | |
 | Keys and notes | always | |
 | Aid that weighs nothing (chems, stimpaks), even if worth nothing | always | |
 | No weight but some value (caps, money, magazines) | always | |

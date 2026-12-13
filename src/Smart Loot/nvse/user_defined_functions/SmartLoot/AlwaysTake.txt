@@ -7,7 +7,9 @@
 ;   Vikki and Vance 0x144C3D, Atomic Wrangler 0x144C3E; NCR Dogtag 0x123054, Irradiated NCR Dogtag
 ;   0x13FE77; skill magazines (2026-11-16): Salesman Weekly 0x0EC4A4, Future Weapons Today to
 ;   Programmer's Digest 0x0EC4A6-0x0EC4B1, True Police Stories 0x135689. Plus Dead Money's Sierra
-;   Madre Chip (DeadMoney.esm 0x011236) if Dead Money is loaded. Bobby Pin 0x00000A (editor ID Lockpick;
+;   Madre Chip (DeadMoney.esm 0x011236) if Dead Money is loaded. Sunset Sarsaparilla Star Bottle Cap
+;   0x103B1C (a quest item, so only this list takes it) and the plain Bottle Cap misc item 0x1017C6
+;   (NVSSCap; 2026-12-13: caps and star caps are always loot). Bobby Pin 0x00000A (editor ID Lockpick;
 ;   2026-11-18): weightless and worth nothing, so the value rule never took them.
 int iPlug
 int iIdx
@@ -32,7 +34,7 @@ begin Function {}
 		endif
 		let iIdx += 1
 	loop
-	let aIds := Ar_List 1286112, 1330235, 1330236, 1330237, 1330238, 1192020, 1310327
+	let aIds := Ar_List 1286112, 1330235, 1330236, 1330237, 1330238, 1192020, 1310327, 1063708, 1054662
 	let iIdx := 0
 	while iIdx < Ar_Size aIds
 		let iId := aIds[iIdx]

@@ -52,7 +52,7 @@ begin Function {rItem, iHave}
 	if eval (IsPlayable rItem) == 0
 		return
 	endif
-	; always taken: currency, NCR dogtags, magazines, bobby pins (SLAlwaysTake, see AlwaysTake.txt). Checked
+	; always taken: currency, star caps, NCR dogtags, magazines, bobby pins (SLAlwaysTake, see AlwaysTake.txt). Checked
 	; before the quest-item rule because the game flags dogtags as quest items.
 	let iPlug := GetModIndex "SmartLoot.esp"
 	let rList := BuildRef iPlug 2052
