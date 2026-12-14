@@ -1,0 +1,29 @@
+; Wasteland Bank: what the couriers won't sell (money of every kind, casino chips, the bank's own
+; notes). Returns an array of base forms. Used by SellClose.txt and MailSell.txt. FalloutNV.esm IDs in
+; decimal: caps 15, pre-war money 213095, NCR $5/$20/$100 1287382-1287384, Legion Denarius 1276829,
+; Denarius (mangled) 1520182, Aureus 1287385, caravan money 1534660-1534665, casino chips 1286112,
+; 1330235-1330238. WastelandBank.esp WBNote10 0x809, WBNote100 0x80A.
+int iNsId
+int iNsPlug
+ref rNsItem
+array_var aNsIds
+array_var aNsOut
+array_var aNsEl
+
+begin Function {}
+	let aNsOut := Ar_Construct "array"
+	let aNsIds := Ar_List 15, 213095, 1287382, 1287383, 1287384, 1276829, 1520182, 1287385, 1534660, 1534661, 1534662, 1534663, 1534664, 1534665, 1286112, 1330235, 1330236, 1330237, 1330238
+	foreach aNsEl <- aNsIds
+		let iNsId := aNsEl["value"]
+		let rNsItem := BuildRef 0 iNsId
+		Ar_Append aNsOut rNsItem
+	loop
+	if eval IsModLoaded "WastelandBank.esp"
+		let iNsPlug := GetModIndex "WastelandBank.esp"
+		let rNsItem := BuildRef iNsPlug 2057	; WBNote10
+		Ar_Append aNsOut rNsItem
+		let rNsItem := BuildRef iNsPlug 2058	; WBNote100
+		Ar_Append aNsOut rNsItem
+	endif
+	SetFunctionValue aNsOut
+end

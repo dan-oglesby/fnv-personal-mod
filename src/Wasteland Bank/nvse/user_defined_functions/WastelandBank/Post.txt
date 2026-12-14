@@ -6,7 +6,8 @@
 ;   money: deposit, withdraw, convert, bank notes, investments, loans, ordering a larger sum
 ;     (Courier.txt);
 ;   goods: the vault, ammo and supplies, selling, the catalogue, repairs (MEMenu.txt);
-;   at a mailbox, a look inside it (it's still a mailbox, with whatever is in it).
+;   at a mailbox, first: open it to mail goods to sell (MailOpen.txt; it's still a mailbox, with
+;     whatever is in it to take, and what you leave in it is sold at a fair price, MailSell.txt).
 float fBal
 float fLoan
 float fCash
@@ -25,7 +26,7 @@ begin Function {}
 	let fCash := player.AuxVarGetFlt "_wbSqCash"
 	let rCb := CompileScript "WastelandBank/PostBtn.txt"
 	if eval (player.AuxVarGetFlt "*_wbPostKind") == 1
-		MessageBoxExAlt rCb "^Wasteland Bank counter (mailbox)^Balance: %.0f caps.  Carrying: %.0f caps.%rLoan owed: %.0f caps.%rCash at the counter today: %.0f caps.|Money: deposit, withdraw, convert, investments, loans|Goods: vault, ammo and supplies, selling, catalogue, repairs|Look inside the mailbox|Close" fBal iCarry fLoan fCash
+		MessageBoxExAlt rCb "^Wasteland Bank counter (mailbox)^Balance: %.0f caps.  Carrying: %.0f caps.%rLoan owed: %.0f caps.%rCash at the counter today: %.0f caps.|Mail goods to sell: open the mailbox (whatever you leave in it is sold at a merchant's price)|Money: deposit, withdraw, convert, investments, loans|Goods: vault, ammo and supplies, selling, catalogue, repairs|Close" fBal iCarry fLoan fCash
 	else
 		MessageBoxExAlt rCb "^Wasteland Bank counter (Mojave Express)^Balance: %.0f caps.  Carrying: %.0f caps.%rLoan owed: %.0f caps.%rCash at the counter today: %.0f caps.|Money: deposit, withdraw, convert, investments, loans|Goods: vault, ammo and supplies, selling, catalogue, repairs|Close" fBal iCarry fLoan fCash
 	endif

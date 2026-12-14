@@ -1,0 +1,152 @@
+; Wasteland Bank: sells what you left in a mailbox (2026-12-13). Called by SellClose.txt when the
+; container screen closes after MailOpen.txt opened a mailbox ("*_wbMailOpen"). Whatever the mailbox
+; holds beyond what it held when you opened it goes at a fair price: what a merchant pays you in
+; person at your Barter skill, by the game's own settings (fBarterSellBase + fBarterSellMult x
+; Barter / 100: 45 percent of the value at Barter 0, 90 at 100), on each copy's value at its condition
+; with its weapon mods (MailValue.txt; the plain value without ShowOff). No courier cut. Paid into
+; your balance a day later, and Wasteland Market's prices move as with any sale (SellDone.txt).
+; Quest items, money, casino chips and worthless things come back to you.
+int iMsK
+int iMsNum
+int iMsIdx
+int iMsCnt
+int iMsWas
+int iMsAdd
+int iMsN
+int iMsBack
+int iMsRC
+int iMsTot
+float fMsMult
+float fMsSkill
+float fMsV
+float fMsSum
+float fMsAvg
+float fMsGross
+float fMsPct
+ref rMsBox
+ref rMsItem
+ref rMsRef
+ref rMsVal
+ref rMsOne
+array_var aMsItems
+array_var aMsCnts
+array_var aMsSkip
+array_var aMsRefs
+array_var aMsEl
+array_var aMsVol
+
+begin Function {}
+	if eval (player.AuxVarGetFlt "*_wbMailOpen") == 0
+		return
+	endif
+	player.AuxVarSetFlt "*_wbMailOpen" 0
+	let rMsBox := player.AuxVarGetRef "*_wbMailRef"
+	if eval (IsFormValid rMsBox) == 0
+		return
+	endif
+	let iMsK := player.AuxVarGetFlt "*_wbMsK"
+
+	; a merchant's price at your Barter skill
+	let fMsSkill := player.GetActorValue Barter
+	if fMsSkill > 100
+		let fMsSkill := 100
+	elseif fMsSkill < 0
+		let fMsSkill := 0
+	endif
+	let fMsMult := (GetNumericGameSetting "fBarterSellBase") + (GetNumericGameSetting "fBarterSellMult") * fMsSkill / 100
+	if fMsMult > 1
+		let fMsMult := 1
+	elseif fMsMult < 0.05
+		let fMsMult := 0.05
+	endif
+
+	let rMsOne := CompileScript "WastelandBank/NoSell.txt"
+	let aMsSkip := call rMsOne
+	let rMsVal := CompileScript "WastelandBank/MailValue.txt"
+
+	let aMsItems := Ar_Construct "array"
+	let aMsCnts := Ar_Construct "array"
+	let iMsNum := rMsBox.GetNumItems
+	let iMsIdx := 0
+	while iMsIdx < iMsNum
+		let rMsItem := rMsBox.GetInventoryObject iMsIdx
+		let iMsIdx += 1
+		if eval IsFormValid rMsItem
+			Ar_Append aMsItems rMsItem
+			let iMsCnt := rMsBox.GetItemCount rMsItem
+			Ar_Append aMsCnts iMsCnt
+		endif
+	loop
+
+	let aMsVol := Ar_List 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	let rMsOne := CompileScript "WastelandBank/SellOne.txt"
+	let fMsGross := 0
+	let iMsN := 0
+	let iMsBack := 0
+	let iMsIdx := 0
+	while iMsIdx < Ar_Size aMsItems
+		let rMsItem := aMsItems[iMsIdx]
+		let iMsCnt := aMsCnts[iMsIdx]
+		let iMsIdx += 1
+		; what you put in: the count now less what the mailbox held when it was opened
+		let iMsWas := 0
+		if eval (AuxVarGetFlt "*_wbMsT" 0 rMsItem) == iMsK
+			let iMsWas := AuxVarGetFlt "*_wbMs" 0 rMsItem
+		endif
+		let iMsAdd := iMsCnt - iMsWas
+		if iMsAdd < 1
+			continue
+		endif
+		if eval (IsQuestItem rMsItem) || (Ar_Find rMsItem aMsSkip) >= 0
+			rMsBox.RemoveItemTarget rMsItem player iMsAdd 0
+			let iMsBack += iMsAdd
+			continue
+		endif
+		; each copy at its condition and mods, averaged over the copies in the mailbox
+		let fMsSum := 0
+		let iMsTot := 0
+		if eval IsFormValid rMsVal
+			let aMsRefs := rMsBox.GetInvRefsForItem rMsItem
+			if eval aMsRefs != Ar_Null
+				foreach aMsEl <- aMsRefs
+					let rMsRef := aMsEl["value"]
+					if eval IsFormValid rMsRef
+						let iMsRC := rMsRef.GetRefCount
+						if iMsRC < 1
+							let iMsRC := 1
+						endif
+						let fMsV := call rMsVal rMsRef
+						if fMsV >= 0
+							let fMsSum += fMsV * iMsRC
+							let iMsTot += iMsRC
+						endif
+					endif
+				loop
+			endif
+		endif
+		if iMsTot > 0
+			let fMsAvg := fMsSum / iMsTot
+		else
+			let fMsAvg := GetValue rMsItem
+		endif
+		if fMsAvg < 1
+			rMsBox.RemoveItemTarget rMsItem player iMsAdd 0
+			let iMsBack += iMsAdd
+			continue
+		endif
+		call rMsOne rMsItem iMsAdd rMsBox aMsVol
+		let fMsGross += fMsAvg * iMsAdd * fMsMult
+		let iMsN += iMsAdd
+	loop
+
+	if iMsBack > 0
+		MessageEx "The couriers handed back %.0f item(s) they won't sell (quest items, money, worthless)." iMsBack
+	endif
+	if iMsN > 0
+		let fMsPct := fMsMult * 100
+		MessageEx "Mailed off to sell at a merchant's price for your Barter (%.0f): %.0f percent of each item's value at its condition." fMsSkill fMsPct
+		player.AuxVarSetFlt "*_wbNoCut" 1
+		let rMsOne := CompileScript "WastelandBank/SellDone.txt"
+		call rMsOne fMsGross aMsVol iMsN
+	endif
+end

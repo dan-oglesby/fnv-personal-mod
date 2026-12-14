@@ -1,0 +1,35 @@
+; Wasteland Bank: opens a mailbox to mail goods off to sell (2026-12-13; the first button at a mailbox,
+; PostBtn.txt). Notes what the mailbox already holds (its own loot: "*_wbMs" the count and "*_wbMsT"
+; this opening's stamp, on each item, temporary), then opens it the ordinary way ("*_wbLook" lets the
+; activation through MailAct.txt). Take what you like; whatever you leave in it beyond what it held
+; is sold when you close it (MailSell.txt, from SellClose.txt).
+int iMoK
+int iMoNum
+int iMoIdx
+int iMoCnt
+ref rMoBox
+ref rMoItem
+
+begin Function {rMoBox}
+	if eval (IsFormValid rMoBox) == 0
+		return
+	endif
+	let iMoK := player.AuxVarGetFlt "*_wbMsK"
+	let iMoK += 1
+	player.AuxVarSetFlt "*_wbMsK" iMoK
+	let iMoNum := rMoBox.GetNumItems
+	let iMoIdx := 0
+	while iMoIdx < iMoNum
+		let rMoItem := rMoBox.GetInventoryObject iMoIdx
+		let iMoIdx += 1
+		if eval IsFormValid rMoItem
+			let iMoCnt := rMoBox.GetItemCount rMoItem
+			AuxVarSetFlt "*_wbMs" iMoCnt 0 rMoItem
+			AuxVarSetFlt "*_wbMsT" iMoK 0 rMoItem
+		endif
+	loop
+	player.AuxVarSetRef "*_wbMailRef" rMoBox
+	player.AuxVarSetFlt "*_wbMailOpen" 1
+	rMoBox.AuxVarSetFlt "*_wbLook" 1
+	rMoBox.Activate player 0
+end

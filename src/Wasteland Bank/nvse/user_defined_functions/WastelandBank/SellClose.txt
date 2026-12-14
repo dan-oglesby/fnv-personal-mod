@@ -1,6 +1,7 @@
 ; Wasteland Bank: JIP menu-close handler for the container screen (1008). If the consignment box
 ; was open (SellBtn.txt), the couriers take everything in it to sell (SellOne.txt, SellDone.txt).
-; Quest items, money, casino chips and anything worthless go back to you.
+; Quest items, money, casino chips and anything worthless go back to you (NoSell.txt). Also sells
+; what you left in a mailbox opened to mail goods (MailOpen.txt, MailSell.txt).
 int iMenu
 int iPlug
 int iNum
@@ -27,6 +28,10 @@ begin Function {iMenu}
 		return
 	endif
 	if eval (player.AuxVarGetFlt "*_wbSellOpen") == 0
+		if eval (player.AuxVarGetFlt "*_wbMailOpen") == 1
+			let rOne := CompileScript "WastelandBank/MailSell.txt"
+			call rOne
+		endif
 		return
 	endif
 	player.AuxVarSetFlt "*_wbSellOpen" 0
@@ -35,20 +40,8 @@ begin Function {iMenu}
 	if eval (IsFormValid rBox) == 0
 		return
 	endif
-	let aSkip := Ar_Construct "array"
-	let aIds := Ar_List 15, 213095, 1287382, 1287383, 1287384, 1276829, 1520182, 1287385, 1534660, 1534661, 1534662, 1534663, 1534664, 1534665, 1286112, 1330235, 1330236, 1330237, 1330238
-	foreach aEntry <- aIds
-		let iId := aEntry["value"]
-		let rItem := BuildRef 0 iId
-		Ar_Append aSkip rItem
-	loop
-	if eval IsModLoaded "WastelandBank.esp"
-		let iId := GetModIndex "WastelandBank.esp"
-		let rItem := BuildRef iId 2057	; WBNote10
-		Ar_Append aSkip rItem
-		let rItem := BuildRef iId 2058	; WBNote100
-		Ar_Append aSkip rItem
-	endif
+	let rOne := CompileScript "WastelandBank/NoSell.txt"
+	let aSkip := call rOne
 	let aItems := Ar_Construct "array"
 	let aCnts := Ar_Construct "array"
 	let iNum := rBox.GetNumItems

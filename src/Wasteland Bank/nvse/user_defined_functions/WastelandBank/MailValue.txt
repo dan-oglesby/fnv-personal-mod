@@ -1,0 +1,11 @@
+; Wasteland Bank: what one of an inventory reference's items is worth at its condition, with any
+; weapon mods fitted (ShowOff xNVSE's GetCalculatedItemValue, the value the barter screen starts
+; from; Wasteland Market's prices are in it through SetBaseItemValue). Kept on its own so that
+; without ShowOff only this fails to compile, and MailSell.txt falls back to the plain value.
+float fMvV
+ref rMvRef
+
+begin Function {rMvRef}
+	let fMvV := rMvRef.GetCalculatedItemValue
+	SetFunctionValue fMvV
+end
