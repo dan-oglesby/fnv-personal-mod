@@ -6,7 +6,7 @@ ref rNext
 
 begin Function {iBtn}
 	if iBtn == 3
-		let rNext := CompileScript "WastelandBank/Open.txt"
+		let rNext := CompileScript "WastelandBank/Post.txt"
 		call rNext
 		return
 	endif

@@ -21,5 +21,5 @@ begin Function {}
 		let sConvBtn := "Turn auto-convert off"
 	endif
 	let rCb := CompileScript "WastelandBank/SettingsBtn.txt"
-	MessageBoxExAlt rCb "^Settings^Auto-deposit: %z. Once a game day, deposits your caps except %.0f.%rAuto-convert: %z. Every 10 seconds, turns NCR, Legion and pre-war money into caps.|%z|Keep %.0f caps on hand (change)|%z|Back" sDep fKeep sConv sDepBtn fKeep sConvBtn
+	MessageBoxExAlt rCb "^Settings^Auto-deposit: %z. Each time you open a Mojave Express dropbox, deposits your caps except %.0f.%rAuto-convert: %z. Each time you open a Mojave Express dropbox, turns NCR, Legion and pre-war money into caps (first, so they're deposited too).|%z|Keep %.0f caps on hand (change)|%z|Back" sDep fKeep sConv sDepBtn fKeep sConvBtn
 end

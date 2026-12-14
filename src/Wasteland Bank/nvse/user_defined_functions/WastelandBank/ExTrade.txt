@@ -38,7 +38,7 @@ begin Function {iT, iAct, fAmt}
 	let rHere := CompileScript "WastelandBank/PostNear.txt"
 	let iHere := call rHere
 	if iHere == 0
-		MessageEx "Trades are placed at a bank counter: any mailbox or Mojave Express dropbox."
+		MessageEx "Trades are placed at the bank: any Mojave Express dropbox."
 		return
 	endif
 	; wealth stages (Stage.txt): buying opens at Investor (2), shorting at Speculator (3)

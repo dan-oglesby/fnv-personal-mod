@@ -1,26 +1,20 @@
-; Wasteland Bank: bank counter buttons (Post.txt). At a mailbox: 0 mail goods to sell (MailOpen.txt
-; opens the mailbox the ordinary way, its OnActivate block skipped since LoadOrderPatch.esp gives it an
-; empty script, with "*_wbLook" telling MailAct.txt to let that activation through), 1 money
-; (Courier.txt), 2 goods (MEMenu.txt), 3 close. At a dropbox: 0 money, 1 goods, 2 close.
+; Wasteland Bank: bank counter buttons (Post.txt): 0 money (Courier.txt), 1 goods (MEMenu.txt),
+; 2 Wasteland Exchange (ExMenu.txt), 3 settings (Settings.txt), 4 close.
 int iBtn
 ref rNext
-ref rBox
 
 begin Function {iBtn}
-	if eval (player.AuxVarGetFlt "*_wbPostKind") == 1
-		if iBtn == 0
-			let rBox := player.AuxVarGetRef "*_wbPostRef"
-			let rNext := CompileScript "WastelandBank/MailOpen.txt"
-			call rNext rBox
-			return
-		endif
-		let iBtn -= 1
-	endif
 	if iBtn == 0
 		let rNext := CompileScript "WastelandBank/Courier.txt"
 		call rNext
 	elseif iBtn == 1
 		let rNext := CompileScript "WastelandBank/MEMenu.txt"
+		call rNext
+	elseif iBtn == 2
+		let rNext := CompileScript "WastelandBank/ExMenu.txt"
+		call rNext
+	elseif iBtn == 3
+		let rNext := CompileScript "WastelandBank/Settings.txt"
 		call rNext
 	endif
 end

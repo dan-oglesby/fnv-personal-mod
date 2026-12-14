@@ -2,7 +2,7 @@
 ; one (within about 6 m: MENear.txt), once per visit ("*_wbMEVisit", cleared when you walk away):
 ; - your top-ups from the vault, per the Ammo and supplies settings: this ammo to 300, a magazine for
 ;   weapons with none, N of each aid item (BankAmmo.txt 8; moved here from the couriers 2026-11-17);
-; - the first time ever, a note that your bank card opens the dropbox's services (MEMenu.txt).
+; - the first time ever, a note about the dropbox's services (MEMenu.txt).
 ; And any Mojave Express order that's ready ("_wbShipAt" passed) is handed over (WBInTransitRef
 ; 0x80E). iForce 1 (2026-11-18): at a bank counter that isn't a dropbox, a mailbox (PostVisit.txt),
 ; which counts as a visit too.
@@ -28,7 +28,7 @@ begin Function {iForce}
 		player.AuxVarSetFlt "*_wbMEVisit" 1
 		if eval (player.AuxVarGetFlt "_wbMESeen") == 0
 			player.AuxVarSetFlt "_wbMESeen" 1
-			MessageBoxEx "Mojave Express%rYour bank's goods go through these dropboxes: the vault, ammo and supplies, selling, and catalogue orders. Open the dropbox, or use your bank card's main menu while you're here. Each visit, the dropbox tops up your ammo and aid from the vault."
+			MessageBoxEx "Mojave Express%rYour bank's goods go through these dropboxes: the vault, ammo and supplies, selling, and catalogue orders. Open the dropbox for them. Each visit, the dropbox tops up your ammo and aid from the vault."
 		endif
 		if eval (player.AuxVarGetFlt "_wbArrAmmo") > 0 || (player.AuxVarGetFlt "_wbRefillN") > 0
 			let rFn := CompileScript "WastelandBank/BankAmmo.txt"

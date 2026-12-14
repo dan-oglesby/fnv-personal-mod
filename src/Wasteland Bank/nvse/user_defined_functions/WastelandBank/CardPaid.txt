@@ -38,5 +38,5 @@ begin Function {iMenu}
 	let fFee := iUsed * 0.01
 	let rFee := CompileScript "WastelandBank/Fee.txt"
 	call rFee fFee
-	MessageEx "Bank card: %.0f caps paid from your balance (fee %.0f)." iUsed fFee
+	MessageEx "Wasteland Bank: %.0f caps paid from your balance (fee %.0f)." iUsed fFee
 end

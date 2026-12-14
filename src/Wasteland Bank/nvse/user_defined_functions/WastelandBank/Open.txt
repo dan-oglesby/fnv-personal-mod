@@ -1,29 +1,17 @@
-; Wasteland Bank: the main menu. Every figure is read live when the menu opens. Cash, goods and
-; investments are handled at the bank counters (2026-11-18): any mailbox or Mojave Express dropbox
-; (Post.txt). Next to one, the first button opens it; elsewhere it says where to go.
-float fBal
-float fEarned
-float fLoan
-int iCarry
-ref rCaps
-ref rCb
-ref rNear
+; Wasteland Bank: the bank from anywhere (the optional hotkey, OnKey.txt, or the console:
+; call (CompileScript "WastelandBank/Open.txt")). At a Mojave Express dropbox it opens the counter
+; (Post.txt); elsewhere it says where the bank is. Since 2026-12-13 there is no bank card and no
+; menu away from the dropboxes.
 int iNear
-string_var sPost
+ref rFn
 
 begin Function {}
-	let rCaps := BuildRef 0 15	; Caps001
-	let iCarry := player.GetItemCount rCaps
-	let fBal := player.AuxVarGetFlt "_wbBal"
-	let fEarned := player.AuxVarGetFlt "_wbEarned"
-	let fLoan := player.AuxVarGetFlt "_wbLoan"
-	let rNear := CompileScript "WastelandBank/PostNear.txt"
-	let iNear := call rNear
+	let rFn := CompileScript "WastelandBank/PostNear.txt"
+	let iNear := call rFn
 	if iNear == 1
-		let sPost := "Bank counter"
+		let rFn := CompileScript "WastelandBank/Post.txt"
+		call rFn
 	else
-		let sPost := "Bank counter (at a mailbox or Mojave Express dropbox)"
+		MessageBoxEx "Wasteland Bank%rThe bank is at the Mojave Express dropboxes in Goodsprings, Primm, Novac, Freeside and on the Vegas Boulevard. Open one to bank, trade, reach the vault and the catalogue, or change your settings. Any mailbox takes goods to sell: leave them in it."
 	endif
-	let rCb := CompileScript "WastelandBank/MainBtn.txt"
-	MessageBoxExAlt rCb "^Wasteland Bank^Balance: %.0f caps (interest earned: %.0f)%rLoan owed: %.0f caps%rCarrying: %.0f caps|%z|Wasteland Exchange (stocks)|Settings|Close" fBal fEarned fLoan iCarry sPost
 end

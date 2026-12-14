@@ -23,5 +23,5 @@ begin Function {iBtn}
 	player.AuxVarSetFlt "_wbSqAt" fAt
 	player.AuxVarSetFlt "_wbSqFloat" fFloat
 	player.AuxVarSetFlt "_wbSqState" 4
-	MessageEx "Ordered. It's at every bank counter (mailboxes and Mojave Express dropboxes) from this time tomorrow."
+	MessageEx "Ordered. It's at every Mojave Express dropbox from this time tomorrow."
 end

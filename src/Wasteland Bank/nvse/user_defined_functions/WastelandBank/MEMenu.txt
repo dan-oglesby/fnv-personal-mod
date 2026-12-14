@@ -15,7 +15,7 @@ begin Function {}
 	let rFn := CompileScript "WastelandBank/PostNear.txt"
 	let iPost := call rFn
 	if iPost == 0
-		MessageBoxEx "Wasteland Bank%rYour goods (the vault, ammo and supplies, selling, the catalogue) are handled at any bank counter: open a mailbox or a Mojave Express dropbox."
+		MessageBoxEx "Wasteland Bank%rYour goods (the vault, ammo and supplies, selling, the catalogue) are handled at the bank: open any Mojave Express dropbox."
 		return
 	endif
 	let rFn := CompileScript "WastelandBank/MENear.txt"

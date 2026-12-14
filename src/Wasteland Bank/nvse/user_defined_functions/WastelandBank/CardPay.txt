@@ -26,5 +26,5 @@ begin Function {iMenu}
 	let iCarry := player.GetItemCount rCaps
 	player.AddItem rCaps iBal 1
 	player.AuxVarSetFlt "*_wbCardB" iBal
-	MessageEx "Bank card: %.0f caps of your balance can be spent here (1 percent fee on what you use)." iBal
+	MessageEx "Wasteland Bank: %.0f caps of your balance can be spent here (1 percent fee on what you use)." iBal
 end

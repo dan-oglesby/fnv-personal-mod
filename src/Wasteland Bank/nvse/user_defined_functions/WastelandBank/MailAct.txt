@@ -1,9 +1,8 @@
-; Wasteland Bank: xNVSE OnActivate handler for the game's mailboxes (2026-11-18), registered on every
-; load by ln_wasteland_bank.txt for each mailbox base form (MailBases.txt; a base form as the filter
-; matches every reference of it) as either argument. Opening a mailbox opens the bank counter
-; (Post.txt). The mailboxes' own opening is switched off by LoadOrderPatch.esp, which gives each of
-; them an empty OnActivate script while Wasteland Bank is installed (tools/gen_load_order_patch.py);
-; "Look inside" opens one the ordinary way (PostBtn.txt), and that activation is let through here.
+; Wasteland Bank: xNVSE OnActivate handler for the game's mailboxes (MailBases.txt; registered on every
+; load by ln_wasteland_bank.txt, a base form as the filter matching every reference of it, as either
+; argument). Since 2026-12-13 a mailbox opens as it always did; this only notes what it holds as you
+; open it (MailOpen.txt), so that whatever you leave in it is sold when you close it (MailSell.txt,
+; from SellClose.txt). Until then every mailbox was a bank counter.
 ref rFirst
 ref rSecond
 ref rBox
@@ -20,12 +19,6 @@ begin Function {rFirst, rSecond}
 	if eval (IsFormValid rBox) == 0
 		return
 	endif
-	if eval (rBox.AuxVarGetFlt "*_wbLook") == 1
-		rBox.AuxVarSetFlt "*_wbLook" 0
-		return
-	endif
-	player.AuxVarSetRef "*_wbPostRef" rBox
-	player.AuxVarSetFlt "*_wbPostKind" 1
-	let rNext := CompileScript "WastelandBank/Post.txt"
-	call rNext
+	let rNext := CompileScript "WastelandBank/MailOpen.txt"
+	call rNext rBox
 end

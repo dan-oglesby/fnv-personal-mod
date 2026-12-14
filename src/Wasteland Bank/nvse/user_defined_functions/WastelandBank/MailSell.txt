@@ -1,5 +1,5 @@
 ; Wasteland Bank: sells what you left in a mailbox (2026-12-13). Called by SellClose.txt when the
-; container screen closes after MailOpen.txt opened a mailbox ("*_wbMailOpen"). Whatever the mailbox
+; container screen closes after you opened a mailbox (MailAct.txt, MailOpen.txt: "*_wbMailOpen"). Whatever the mailbox
 ; holds beyond what it held when you opened it goes at a fair price: what a merchant pays you in
 ; person at your Barter skill, by the game's own settings (fBarterSellBase + fBarterSellMult x
 ; Barter / 100: 45 percent of the value at Barter 0, 90 at 100), on each copy's value at its condition

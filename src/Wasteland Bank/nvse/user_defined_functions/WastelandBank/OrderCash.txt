@@ -20,5 +20,5 @@ begin Function {}
 	endif
 	let fBal := player.AuxVarGetFlt "_wbBal"
 	let rCb := CompileScript "WastelandBank/OrderCashBtn.txt"
-	MessageBoxExAlt rCb "^Order a larger sum^A counter pays out up to its daily float. A larger sum takes a day to arrange, then any mailbox or Mojave Express dropbox has it.%rBalance: %.0f caps.|5,000 caps|10,000 caps|25,000 caps|My whole balance|Cancel" fBal
+	MessageBoxExAlt rCb "^Order a larger sum^A counter pays out up to its daily float. A larger sum takes a day to arrange, then any Mojave Express dropbox has it.%rBalance: %.0f caps.|5,000 caps|10,000 caps|25,000 caps|My whole balance|Cancel" fBal
 end

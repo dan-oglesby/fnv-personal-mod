@@ -50,7 +50,7 @@ begin Function {iBtn}
 		if eval (player.AuxVarGetFlt "_wxAutoMode") == 0
 			MessageEx "Choose an auto-invest mode first."
 		elseif iHere == 0
-			MessageEx "Trades are placed at a bank counter: any mailbox or Mojave Express dropbox."
+			MessageEx "Trades are placed at the bank: any Mojave Express dropbox."
 		else
 			let rNext := CompileScript "WastelandBank/ExAutoInvest.txt"
 			call rNext

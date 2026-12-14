@@ -1,5 +1,5 @@
 ; Wasteland Exchange: main menu buttons (0 New Vegas Exchange, 1 Hub Exchange, 2 funds and the
-; bank (board 3), 3 portfolio, 4 news, 5 exchange settings, 6 back to the bank).
+; bank (board 3), 3 portfolio, 4 news, 5 exchange settings, 6 back to the bank counter).
 int iBtn
 ref rNext
 
@@ -20,7 +20,7 @@ begin Function {iBtn}
 		let rNext := CompileScript "WastelandBank/ExSettings.txt"
 		call rNext
 	else
-		let rNext := CompileScript "WastelandBank/Open.txt"
+		let rNext := CompileScript "WastelandBank/Post.txt"
 		call rNext
 	endif
 end

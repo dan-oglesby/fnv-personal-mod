@@ -27,13 +27,11 @@ added as unused floats ("float lvlPadN"), in the winning version of the script, 
 code untouched (code refers to variables only by number, so an unused one changes nothing). The
 source text gets the same declarations, so a recompile in the GECK numbers them the same way.
 
-Third job (2026-11-18), only while Wasteland Bank is installed (WastelandBank.esp in the load order):
-every mailbox is a bank counter. Opening one runs Wasteland Bank's OnActivate handler, which opens
-the counter's menu, so the mailbox's own opening has to stay shut: each mailbox container
-(MAILBOXES below, FalloutNV.esm) gets the empty OnActivate script vHDLegateCampExitDoorScript
-(0x148137), the one WastelandBank.esp gives the Mojave Express dropbox. The bank's "look inside"
-opens it with Activate and the script skipped. Only records the base game, a DLC or YUP win, and
-that have no script of their own, are touched; anything else is left as the load order has it.
+Third job (2026-11-18 to 2026-12-13, retired): while Wasteland Bank made every mailbox a bank counter,
+each mailbox got the empty OnActivate script so the counter's menu could open instead. Since
+2026-12-13 the bank is at the Mojave Express dropboxes only and mailboxes open as they always did
+(Wasteland Bank only watches what you leave in them), so the mailboxes are no longer touched.
+bank_mailboxes() is kept for reference and not called.
 
 Fourth job (2026-11-19), only while After the Dam is deployed (its scripts in the game's Data folder):
 the Securitron escort from the battle for Hoover Dam (VHDSecuritronEscort, a creature) gets the same
@@ -325,7 +323,6 @@ def main():
     plugins = {n: audit.read_plugin(audit.DATA / n) for n in order}
     found = find(order, plugins)
     scripts = script_var_fixes(order, plugins)
-    scripts += bank_mailboxes(order, plugins)
     scripts += securitron_escort(order, plugins)
     if not found and not scripts:
         if OUT.exists():
@@ -351,7 +348,7 @@ def main():
     body = b"".join(b"GRUP" + struct.pack("<I", 24 + len(g)) + tag + struct.pack("<iHHHH", 0, 0, 0, 0, 0) + g
                     for tag, g in groups.items())
     hdr = sub(b"HEDR", struct.pack("<fiI", 1.34, len(found), 0x800)) + sub(b"CNAM", b"fnv-personal-mod\0")
-    hdr += sub(b"SNAM", b"Forwards fixes undone by vanilla copies; script variables for leveled spawns; mailboxes as bank counters; the Securitron escort takes orders (generated locally)\0")
+    hdr += sub(b"SNAM", b"Forwards fixes undone by vanilla copies; script variables for leveled spawns; the Securitron escort takes orders (generated locally)\0")
     for m in masters:
         hdr += sub(b"MAST", m.encode("latin1") + b"\0") + sub(b"DATA", bytes(8))
     data = b"TES4" + struct.pack("<IIIIHH", len(hdr), 0, 0, 0, 15, 0) + hdr + body   # form version 15, as make_plugins

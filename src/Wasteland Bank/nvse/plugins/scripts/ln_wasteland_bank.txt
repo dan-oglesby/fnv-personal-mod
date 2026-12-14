@@ -1,15 +1,11 @@
 ; Wasteland Bank (2026-11-11): a rewrite of "Bank Card" (BankCard.esp, Nexus 39741, 2011)
-; without its bugs. Since 2026-11-16 money has weight and cash moves only at a bank counter (fees: 2
-; percent of cash moved, 1 cap a pound for the vault): since 2026-11-18 that's any mailbox or Mojave
-; Express dropbox (Post.txt; until then, courier squads you called with the card); see
-; docs/wasteland-bank-couriers.md. Deposit and withdraw caps with daily interest, take a loan with weekly
-; interest, convert NCR, Legion and pre-war money (and caravan money) to caps, and optional
-; auto-deposit and auto-convert.
-;
-; Open the bank like the original: equip the Wasteland Bank Card from the Pip-Boy's Apparel tab,
-; and the bank opens when you close the Pip-Boy. The card is given on the first load and again
-; if it is ever lost. It lives in WastelandBank.esp (one item, no scripts; made by
-; make_plugins.py). From the console: call (CompileScript "WastelandBank/Open.txt")
+; without its bugs. Money has weight and cash moves only at the bank (fees: 2 percent of cash moved,
+; 1 cap a pound for the vault). Since 2026-12-13 the bank is the five Mojave Express dropboxes and
+; nothing else (Post.txt): no bank card, and the mailboxes are plain mailboxes that sell whatever you
+; leave in them (MailAct.txt, MailSell.txt). Deposit and withdraw caps with daily interest, take a loan
+; with weekly interest, convert NCR, Legion and pre-war money (and caravan money) to caps, and
+; auto-deposit and auto-convert, run at each dropbox visit as your settings say. See
+; docs/wasteland-bank-couriers.md. From the console: call (CompileScript "WastelandBank/Open.txt")
 ;
 ; Run by JIP LN NVSE's script runner (ln_: new game and every load). The menus and bookkeeping are
 ; user-defined functions in Data\nvse\user_defined_functions\WastelandBank\, compiled by xNVSE
@@ -17,7 +13,7 @@
 ; co-save. Needs xNVSE 6.2.8+, JIP LN 56.95+.
 ;
 ; Re-registering here on every load is safe: xNVSE clears repeating calls on load and new game,
-; and the equip handler is removed before it is added again.
+; and each event handler is removed before it is added again.
 
 ; Every function must have compiled. xNVSE compiles them at startup; a failed one comes back
 ; empty, and a timer or event handler that calls an empty function can crash xNVSE (2026-11-13:
@@ -496,10 +492,6 @@ let rChk := CompileScript "WastelandBank/MailValue.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
-let rChk := CompileScript "WastelandBank/MainBtn.txt"
-if eval (IsFormValid rChk) == 0
-	let iBad += 1
-endif
 let rChk := CompileScript "WastelandBank/Managed.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
@@ -513,10 +505,6 @@ if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
 let rChk := CompileScript "WastelandBank/NoteApply.txt"
-if eval (IsFormValid rChk) == 0
-	let iBad += 1
-endif
-let rChk := CompileScript "WastelandBank/OnEquip.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
@@ -700,10 +688,6 @@ let rChk := CompileScript "WastelandBank/Tick.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
-let rChk := CompileScript "WastelandBank/UseCard.txt"
-if eval (IsFormValid rChk) == 0
-	let iBad += 1
-endif
 let rChk := CompileScript "WastelandBank/Vault.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
@@ -762,28 +746,17 @@ if iBad >= 0	; always (2026-11-17): each part below is registered only if its ow
 	if eval (IsFormValid rInit)
 		call rInit	; money has weight (not saved either)
 	endif
+	; no bank card since 2026-12-13: one left from before is taken away (WBBankCard 0x000800)
 	if eval IsModLoaded "WastelandBank.esp"
 		let int iWB := GetModIndex "WastelandBank.esp"
-		let ref rCard := BuildRef iWB 2048	; WBBankCard 0x000800
-		if eval (player.GetItemCount rCard) == 0
-			player.AddItem rCard 1
+		let ref rCard := BuildRef iWB 2048
+		let int iWbCards := player.GetItemCount rCard
+		if iWbCards > 0
+			player.RemoveItem rCard iWbCards 1
 		endif
-		let ref rOnEquip := CompileScript "WastelandBank/OnEquip.txt"
-		if eval (IsFormValid rOnEquip)
-			RemoveEventHandler "OnActorEquip" rOnEquip
-		endif
-		; Filtered to the bank card ("second" = the equipped item): xNVSE queues equip events that fire on a
-		; background thread onto an unlocked list the main thread clears every frame, and an unfiltered
-		; handler sends every NPC equip during cell loads there. That race corrupted memory and crashed
-		; the game's loaders (2026-11-14). A filtered handler never sees other items.
-		if eval (IsFormValid rOnEquip)
-			SetEventHandler "OnActorEquip" rOnEquip "second"::rCard
-		endif
-	else
-		print "Wasteland Bank: WastelandBank.esp is not enabled, so there is no bank card to open the bank with"
 	endif
-	; bank counters at the mailboxes (2026-11-18): opening one opens the counter (MailAct.txt). One
-	; handler per mailbox base form (MailBases.txt): a base form as the filter matches every mailbox
+	; mailboxes (2026-12-13): opening one notes what it holds, and what you leave in it is sold when
+	; you close it (MailAct.txt, MailSell.txt). One handler per mailbox base form (MailBases.txt): a base form as the filter matches every mailbox
 	; of it, whichever argument it is. Removed first, so a reload doesn't add a second.
 	let ref rMailAct := CompileScript "WastelandBank/MailAct.txt"
 	let ref rMailFn := CompileScript "WastelandBank/MailBases.txt"
