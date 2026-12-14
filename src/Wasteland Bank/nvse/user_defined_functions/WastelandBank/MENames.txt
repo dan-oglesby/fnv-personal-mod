@@ -1,0 +1,41 @@
+; Wasteland Bank: the name of a bank counter (MENear.txt's number), for the menus (2026-12-13).
+int iNear
+string_var sNm
+
+begin Function {iNear}
+	if iNear == 0
+		let sNm := "Goodsprings"
+	elseif iNear == 1
+		let sNm := "Primm"
+	elseif iNear == 2
+		let sNm := "Novac"
+	elseif iNear == 3
+		let sNm := "Freeside"
+	elseif iNear == 4
+		let sNm := "the Vegas Boulevard station"
+	elseif iNear == 5
+		let sNm := "the 188 Trading Post"
+	elseif iNear == 6
+		let sNm := "Camp McCarran"
+	elseif iNear == 7
+		let sNm := "the Mojave Outpost"
+	elseif iNear == 8
+		let sNm := "Boulder City"
+	elseif iNear == 9
+		let sNm := "Nellis"
+	elseif iNear == 10
+		let sNm := "the Gomorrah cashier"
+	elseif iNear == 11
+		let sNm := "the Tops cashier"
+	elseif iNear == 12
+		let sNm := "the Ultra-Luxe cashier"
+	elseif iNear == 13
+		let sNm := "the Vikki and Vance cashier"
+	elseif iNear == 14
+		let sNm := "the Atomic Wrangler cashier"
+	else
+		let sNm := "the mailbox"
+	endif
+	SetFunctionValue sNm
+	sv_Destruct sNm
+end

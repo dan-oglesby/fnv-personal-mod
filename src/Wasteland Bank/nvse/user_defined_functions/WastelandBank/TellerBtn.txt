@@ -1,0 +1,11 @@
+; Wasteland Bank: the casino teller's question (TellerClose.txt), answered (2026-12-13).
+int iBtn
+ref rNext
+
+begin Function {iBtn}
+	if iBtn != 0
+		return
+	endif
+	let rNext := CompileScript "WastelandBank/Post.txt"
+	call rNext
+end

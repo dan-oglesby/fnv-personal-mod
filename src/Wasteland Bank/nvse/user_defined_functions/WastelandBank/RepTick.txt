@@ -18,6 +18,8 @@ begin Function {}
 	if eval player.IsInInterior
 		return
 	endif
+	let rFn := CompileScript "WastelandBank/MEExpand.txt"	; Mojave Express's new dropboxes (2026-12-13)
+	call rFn
 	let iPlug := GetModIndex "WastelandBank.esp"
 	let rFn := CompileScript "WastelandBank/RepAct.txt"
 

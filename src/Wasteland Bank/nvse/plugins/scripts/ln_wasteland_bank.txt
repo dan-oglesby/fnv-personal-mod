@@ -440,6 +440,10 @@ let rChk := CompileScript "WastelandBank/MEAwayBtn.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
+let rChk := CompileScript "WastelandBank/MEExpand.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
 let rChk := CompileScript "WastelandBank/MEMenu.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
@@ -448,11 +452,19 @@ let rChk := CompileScript "WastelandBank/MEMenuBtn.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
+let rChk := CompileScript "WastelandBank/MENames.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
 let rChk := CompileScript "WastelandBank/MENear.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
 let rChk := CompileScript "WastelandBank/MEPick.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
+let rChk := CompileScript "WastelandBank/MESite.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
@@ -704,6 +716,18 @@ let rChk := CompileScript "WastelandBank/Tax.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
+let rChk := CompileScript "WastelandBank/TellerBtn.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
+let rChk := CompileScript "WastelandBank/TellerClose.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
+let rChk := CompileScript "WastelandBank/TellerOpen.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
 let rChk := CompileScript "WastelandBank/Tick.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
@@ -741,6 +765,7 @@ if iBad >= 0	; always (2026-11-17): each part below is registered only if its ow
 	; different save's representatives, guards, couriers or collectors are different references,
 	; and a game restarted with them standing there has none (review 2026-11-18)
 	player.AuxVarSetFlt "*_wbRepHCv" 0
+	AuxVarErase "*_wbMEH"	; the new dropboxes' handlers (MEExpand.txt), set again
 	player.AuxVarSetFlt "*_wbRepHLg" 0
 	player.AuxVarSetFlt "*_wgSes" 0
 	player.AuxVarSetFlt "*_wbSqH" 0
@@ -860,6 +885,16 @@ if iBad >= 0	; always (2026-11-17): each part below is registered only if its ow
 	let ref rCardPaid := CompileScript "WastelandBank/CardPaid.txt"
 	if eval (IsFormValid rCardPaid)
 		SetOnMenuCloseEventHandler rCardPaid 1 1053
+	endif
+	; the casino tellers (2026-12-13): a talk with a casino cashier (TellerOpen.txt when the dialogue
+	; opens) offers the bank's window when it closes (TellerClose.txt)
+	let ref rTellO := CompileScript "WastelandBank/TellerOpen.txt"
+	if eval (IsFormValid rTellO)
+		SetOnMenuOpenEventHandler rTellO 1 1009
+	endif
+	let ref rTellC := CompileScript "WastelandBank/TellerClose.txt"
+	if eval (IsFormValid rTellC)
+		SetOnMenuCloseEventHandler rTellC 1 1009
 	endif
 	; opening a Mojave Express dropbox opens the bank's Mojave Express menu (MEAct.txt): handlers
 	; filtered to each of the game's five dropboxes (FalloutNV.esm vMEGoodSpringsRef 1438253,

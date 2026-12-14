@@ -1,0 +1,15 @@
+; Wasteland Bank: after talking to a casino cashier (TellerOpen.txt), the cashier's Wasteland Bank
+; window (2026-12-13): the whole bank counter, as at a Mojave Express dropbox, and carrying to and
+; from the vault costs half (Rate.txt kind 1: the casino holds the bank's goods on site, so
+; nothing goes by road). Asked each time, so a cashier is still just a cashier when you only want chips.
+int iMenu
+ref rCb
+
+begin Function {iMenu}
+	if eval (player.AuxVarGetFlt "*_wbTellerTalk") == 0
+		return
+	endif
+	player.AuxVarSetFlt "*_wbTellerTalk" 0
+	let rCb := CompileScript "WastelandBank/TellerBtn.txt"
+	MessageBoxExAlt rCb "^Wasteland Bank teller^The cashier keeps a Wasteland Bank window: your accounts, the vault, the catalogue and the Exchange. Carrying goods to and from the vault costs half here: the casino holds them on site.|Open the bank window|Not now"
+end

@@ -23,7 +23,7 @@ begin Function {}
 	let rFn := CompileScript "WastelandBank/MENear.txt"
 	let iNear := call rFn
 	if iNear < 0 && iDeliv == 0
-		MessageBoxEx "Mojave Express%rThe catalogue is at every Mojave Express dropbox (Goodsprings, Primm, Novac, Freeside, and the Vegas Boulevard station)."
+		MessageBoxEx "Mojave Express%rThe catalogue is at every Mojave Express dropbox (Goodsprings, Primm, Novac, Freeside, the Vegas Boulevard station, and the ones the company opens as it grows), and at the cashier's window in the casinos."
 		return
 	endif
 	let iPlug := GetModIndex "WastelandBank.esp"

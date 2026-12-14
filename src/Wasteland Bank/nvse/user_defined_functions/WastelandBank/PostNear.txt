@@ -1,5 +1,5 @@
-; Wasteland Bank: are you at the bank? 1 at a Mojave Express dropbox (within about 6 m, MENear.txt),
-; else 0. The bank's counters are the five dropboxes only (2026-12-13; mailboxes were counters from
+; Wasteland Bank: are you at the bank? 1 at a bank counter (MENear.txt: a Mojave Express dropbox, or
+; a casino cashier's window since 2026-12-13), else 0. The bank's counters are the dropboxes and tellers only (2026-12-13; mailboxes were counters from
 ; 2026-11-18 until then). Sets "*_wbPostKind" 0 (dropbox) for the menus that still read it.
 int iNear
 ref rFn

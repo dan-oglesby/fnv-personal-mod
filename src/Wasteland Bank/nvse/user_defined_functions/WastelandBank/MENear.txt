@@ -1,7 +1,16 @@
-; Wasteland Bank: the Mojave Express dropbox you're at, if any (within about 6 m). Returns 0-4
-; (Goodsprings, Primm, Novac, Freeside, Vegas) or -1. The dropboxes are FalloutNV.esm's own
-; persistent references (decimal): vMEGoodSpringsRef 1438253, vMEPrimmREF1 1530499, vMENovacRef
-; 1438254, vMEFreesideRef 1438256, vMEVegasRef 1438257.
+; Wasteland Bank: the bank counter you're at, if any. Returns -1 or:
+;   0-4 the game's own Mojave Express dropboxes (within about 6 m): Goodsprings, Primm, Novac,
+;       Freeside, the Vegas Boulevard station. FalloutNV.esm's persistent references (decimal):
+;       vMEGoodSpringsRef 1438253, vMEPrimmREF1 1530499, vMENovacRef 1438254, vMEFreesideRef
+;       1438256, vMEVegasRef 1438257.
+;   5-9 the dropboxes Mojave Express opens over time (2026-12-13; MEExpand.txt places them, "_wbMERef"
+;       by site 0-4): the 188 Trading Post, Camp McCarran, the Mojave Outpost, Boulder City, Nellis.
+;   10-14 a casino cashier's Wasteland Bank window (within about 10 m of the cashier, indoors,
+;       2026-12-13; TellerClose.txt): Gomorrah, the Tops, the Ultra-Luxe, Vikki and Vance, the Atomic
+;       Wrangler. FalloutNV.esm's references of the cashiers (decimal): vGOMCashier 1443843,
+;       vCashierTheTops 1330995, VMS18WhiteGloveCashierREF 1410265, PrimmCashier 1452500,
+;       VFSAtomicWranglerCashier 1410585. The cashier must be alive.
+; MENames.txt names them.
 int iK
 int iId
 ref rBox
@@ -16,11 +25,51 @@ begin Function {}
 		let rBox := BuildRef 0 iId
 		if eval IsFormValid rBox
 			if eval (player.GetDistance rBox) <= 400
-				SetFunctionValue iK
 				break	; not return: a return inside a loop leaves it on xNVSE's loop stack (2026-11-18)
 			endif
 		endif
 		let iK += 1
 	loop
+	if iK < 5
+		SetFunctionValue iK
+		let aIds := Ar_Null
+		return
+	endif
+	let iK := 0
+	while iK < 5
+		let rBox := player.AuxVarGetRef "_wbMERef" iK
+		if eval IsFormValid rBox
+			if eval (player.GetDistance rBox) <= 400
+				break
+			endif
+		endif
+		let iK += 1
+	loop
+	if iK < 5
+		let iK += 5
+		SetFunctionValue iK
+		let aIds := Ar_Null
+		return
+	endif
+	if eval player.IsInInterior
+		let aIds := Ar_List 1443843, 1330995, 1410265, 1452500, 1410585
+		let iK := 0
+		while iK < 5
+			let iId := aIds[iK]
+			let rBox := BuildRef 0 iId
+			if eval IsFormValid rBox
+				if eval (player.GetDistance rBox) <= 700
+					if eval (rBox.GetDead) == 0
+						break
+					endif
+				endif
+			endif
+			let iK += 1
+		loop
+		if iK < 5
+			let iK += 10
+			SetFunctionValue iK
+		endif
+	endif
 	let aIds := Ar_Null
 end

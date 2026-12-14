@@ -1,0 +1,33 @@
+; Wasteland Bank: the casino tellers (2026-12-13). When a conversation opens (dialogue menu 1009),
+; notes whether it's with one of the casino cashiers (FalloutNV.esm NPCs, decimal: vGOMCashier
+; 1443842, vCashierTheTops 1330994, VMS18WhiteGloveCashier 1410264, PrimmCashier 1452499,
+; VFSAtomicWranglerCashier 1410582), "*_wbTellerTalk" 1; TellerClose.txt offers the bank when it
+; closes. Their chips business goes on as ever.
+int iMenu
+int iK
+int iId
+ref rWho
+ref rBase
+ref rCash
+array_var aIds
+
+begin Function {iMenu}
+	player.AuxVarSetFlt "*_wbTellerTalk" 0
+	let rWho := GetMenuTargetRef 1009
+	if eval (IsFormValid rWho) == 0
+		return
+	endif
+	let rBase := rWho.GetBaseObject
+	let aIds := Ar_List 1443842, 1330994, 1410264, 1452499, 1410582
+	let iK := 0
+	while iK < 5
+		let iId := aIds[iK]
+		let rCash := BuildRef 0 iId
+		if eval rBase == rCash
+			player.AuxVarSetFlt "*_wbTellerTalk" 1
+			break
+		endif
+		let iK += 1
+	loop
+	let aIds := Ar_Null
+end

@@ -1,4 +1,5 @@
-; Wasteland Bank: the bank counter, at the five Mojave Express dropboxes only (2026-12-13; from
+; Wasteland Bank: the bank counter, at the Mojave Express dropboxes and the casino cashiers' windows
+; (MENear.txt; 2026-12-13; from
 ; 2026-11-18 to then every mailbox was one too, and the bank card's own menu reached the Exchange and
 ; settings). Opened by opening a dropbox (MEAct.txt). Each opening first does the counter's errands
 ; (PostVisit.txt: cash on hand, cash-outs and deliveries due, auto-convert and auto-deposit as your
@@ -14,6 +15,8 @@ int iCarry
 ref rCaps
 ref rCb
 ref rFn
+int iNear
+string_var sTitle
 
 begin Function {}
 	player.AuxVarSetFlt "*_wbPostKind" 0
@@ -24,6 +27,14 @@ begin Function {}
 	let fBal := player.AuxVarGetFlt "_wbBal"
 	let fLoan := player.AuxVarGetFlt "_wbLoan"
 	let fCash := player.AuxVarGetFlt "_wbSqCash"
+	let rFn := CompileScript "WastelandBank/MENear.txt"
+	let iNear := call rFn
+	if iNear >= 10
+		let sTitle := "Wasteland Bank (teller window)"
+	else
+		let sTitle := "Wasteland Bank (Mojave Express)"
+	endif
 	let rCb := CompileScript "WastelandBank/PostBtn.txt"
-	MessageBoxExAlt rCb "^Wasteland Bank (Mojave Express)^Balance: %.0f caps.  Carrying: %.0f caps.%rLoan owed: %.0f caps.%rCash at the counter today: %.0f caps.|Money: deposit, withdraw, convert, investments, loans|Goods: vault, ammo and supplies, selling, catalogue, repairs|Wasteland Exchange (stocks)|Settings: auto-deposit, auto-convert|Close" fBal iCarry fLoan fCash
+	MessageBoxExAlt rCb "^%z^Balance: %.0f caps.  Carrying: %.0f caps.%rLoan owed: %.0f caps.%rCash at the counter today: %.0f caps.|Money: deposit, withdraw, convert, investments, loans|Goods: vault, ammo and supplies, selling, catalogue, repairs|Wasteland Exchange (stocks)|Settings: auto-deposit, auto-convert|Close" sTitle fBal iCarry fLoan fCash
+	sv_Destruct sTitle
 end

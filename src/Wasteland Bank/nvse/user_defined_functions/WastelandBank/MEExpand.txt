@@ -1,0 +1,140 @@
+; Wasteland Bank: Mojave Express opens new dropboxes over time (2026-12-13). From RepTick.txt (every
+; 2 s outdoors). Each site (MESite.txt) opens once, for good ("_wbMEOpen" by site), with a note:
+;   0 the 188 Trading Post, the Mojave's crossroads: from day 3
+;   1 Camp McCarran, where the NCR's mail comes in: from day 7
+;   2 the Mojave Outpost, the road to California: from day 10
+;     (these three wait while Mojave Express stock, MEX ticker 3, is under 70 percent of its start
+;     price: the company hasn't the money to expand)
+;   3 Boulder City, once the town is safe again (Boulder City Showdown, VMS20 1108232, done)
+;   4 Nellis, when the Boomers idolize you (RepNVBoomer 1047272, RepTier.txt) or you've flown with
+;     them (Volare!, VMS15 1045983): they're letting the world in a little
+; An open site's dropbox is placed the first time you come within about 40 m (PlaceAtCell into its
+; worldspace's persistent cell, on the ground by GetTerrainHeight unless the site stands on a deck),
+; kept in "_wbMERef" by site, and placed again if ever lost. It's the game's own Mojave Express
+; Dropbox (vMojaveExpressBox), so opening it opens the bank (MEAct.txt) like the first five.
+int iK
+int iOpen
+int iDeck
+float fX
+float fY
+float fZ
+float fG
+float fA
+float fP
+float fP0
+float fD
+ref rWs
+ref rBox
+ref rBase
+ref rSite
+ref rFn
+ref rQ
+string_var sWhere
+
+begin Function {}
+	let rSite := CompileScript "WastelandBank/MESite.txt"
+	let rBase := BuildRef 0 1355871	; vMojaveExpressBox 0x14B05F
+	let iK := 0
+	while iK < 5
+		; opening
+		if eval (player.AuxVarGetFlt "_wbMEOpen" iK) == 0
+			let iOpen := 0
+			if iK <= 2
+				let fD := 3
+				if iK == 1
+					let fD := 7
+				elseif iK == 2
+					let fD := 10
+				endif
+				if eval GameDaysPassed >= fD
+					let iOpen := 1
+					let fP0 := player.AuxVarGetFlt "_wxP0" 3
+					if fP0 > 0
+						let rFn := CompileScript "WastelandBank/ExPrice.txt"
+						let fP := call rFn 3
+						if eval fP < 0.7 * fP0
+							let iOpen := 0
+						endif
+					endif
+				endif
+			elseif iK == 3
+				let rQ := BuildRef 0 1108232	; VMS20 Boulder City Showdown
+				if eval GetQuestCompleted rQ
+					let iOpen := 1
+				endif
+			else
+				let rQ := BuildRef 0 1045983	; VMS15 Volare!
+				if eval GetQuestCompleted rQ
+					let iOpen := 1
+				else
+					let rQ := BuildRef 0 1047272	; RepNVBoomer
+					let rFn := CompileScript "WastelandBank/RepTier.txt"
+					let iDeck := call rFn rQ
+					if iDeck >= 3
+						let iOpen := 1
+					endif
+				endif
+			endif
+			if iOpen == 1
+				player.AuxVarSetFlt "_wbMEOpen" 1 iK
+				if iK == 0
+					let sWhere := "at the 188 Trading Post"
+				elseif iK == 1
+					let sWhere := "outside the gate of Camp McCarran"
+				elseif iK == 2
+					let sWhere := "at the Mojave Outpost"
+				elseif iK == 3
+					let sWhere := "in Boulder City, by the bus shelter"
+				else
+					let sWhere := "at the gate of Nellis: the Boomers are letting the world in, a little"
+				endif
+				MessageBoxEx "Mojave Express%rMojave Express has opened a new dropbox %z. Your bank, the vault and the catalogue are there too." sWhere
+			endif
+		endif
+		; placing
+		if eval (player.AuxVarGetFlt "_wbMEOpen" iK) == 1
+			let rBox := player.AuxVarGetRef "_wbMERef" iK
+			if eval (IsFormValid rBox) == 0
+				let iOpen := call rSite iK 4
+				let rWs := BuildRef 0 iOpen
+				if eval (player.GetParentWorldspace) == rWs
+					let fX := call rSite iK 0
+					let fY := call rSite iK 1
+					let fG := player.GetPos X
+					let fD := (fG - fX) ^ 2
+					let fG := player.GetPos Y
+					let fD += (fG - fY) ^ 2
+					if fD < 9000000	; 3,000 units
+						let fZ := call rSite iK 2
+						let iDeck := call rSite iK 5
+						if iDeck == 0
+							let fG := GetTerrainHeight fX fY
+							if eval fG != 0 && (Abs (fG - fZ)) < 600
+								let fZ := fG
+							endif
+						endif
+						let fA := call rSite iK 3
+						let rBox := PlaceAtCell rBase 1 rWs fX fY fZ
+						if eval IsFormValid rBox
+							rBox.SetAngle Z fA
+							player.AuxVarSetRef "_wbMERef" rBox iK
+						endif
+					endif
+				endif
+			endif
+			; opening it opens the bank (MEAct.txt): handlers filtered to the box, set once a game
+			; session ("*_wbMEH" by site, erased by the loader on every load)
+			if eval IsFormValid rBox
+				if eval (player.AuxVarGetFlt "*_wbMEH" iK) == 0
+					let rFn := CompileScript "WastelandBank/MEAct.txt"
+					RemoveEventHandler "OnActivate" rFn "first"::rBox
+					RemoveEventHandler "OnActivate" rFn "second"::rBox
+					SetEventHandler "OnActivate" rFn "first"::rBox
+					SetEventHandler "OnActivate" rFn "second"::rBox
+					player.AuxVarSetFlt "*_wbMEH" 1 iK
+				endif
+			endif
+		endif
+		let iK += 1
+	loop
+end

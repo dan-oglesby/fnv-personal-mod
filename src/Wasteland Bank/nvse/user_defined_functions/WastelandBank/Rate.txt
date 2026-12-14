@@ -17,6 +17,7 @@
 ; Since 2026-12-13 the prices move:
 ;   - kinds 0 and 1 also follow your credit grade (Credit.txt): A x 0.5, B x 0.75, C x 1, D x 1.5,
 ;     F x 2;
+;   - kind 1 is half at a casino teller (MENear.txt 10-14): the casino holds the goods on site;
 ;   - kind 2 also follows the road danger where you are (Road.txt, 0.5 to 2), as do the catalogue's
 ;     delivery cut (CatClose.txt) and the mailbox cut (MailSell.txt, at the mailbox).
 ; The bank's owner sets the base fees ("_wbFeePct", "_wbVaultRate", "_wbSellCut": OwnerFees.txt).
@@ -66,6 +67,11 @@ begin Function {iKind}
 	elseif iKind == 1
 		let fR := player.AuxVarGetFlt "_wbVaultRate"
 		let fR *= fK * fCk
+		let rRtFn := CompileScript "WastelandBank/MENear.txt"
+		let iCg := call rRtFn
+		if iCg >= 10
+			let fR *= 0.5	; a casino teller: the goods are held on site, nothing goes by road
+		endif
 	elseif iKind == 2
 		let fR := player.AuxVarGetFlt "_wbSellCut"
 		let fR *= fK

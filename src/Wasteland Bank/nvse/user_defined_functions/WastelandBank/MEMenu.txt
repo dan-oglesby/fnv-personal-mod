@@ -20,19 +20,8 @@ begin Function {}
 	endif
 	let rFn := CompileScript "WastelandBank/MENear.txt"
 	let iNear := call rFn
-	if iNear < 0
-		let sAt := "the mailbox"
-	elseif iNear == 0
-		let sAt := "Goodsprings"
-	elseif iNear == 1
-		let sAt := "Primm"
-	elseif iNear == 2
-		let sAt := "Novac"
-	elseif iNear == 3
-		let sAt := "Freeside"
-	else
-		let sAt := "the Vegas Boulevard station"
-	endif
+	let rFn := CompileScript "WastelandBank/MENames.txt"
+	let sAt := call rFn iNear
 	let rFn := CompileScript "WastelandBank/Rate.txt"
 	let fRate := call rFn 1
 	let rCb := CompileScript "WastelandBank/MEMenuBtn.txt"

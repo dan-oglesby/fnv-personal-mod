@@ -1,5 +1,6 @@
 ; Wasteland Bank: the bank from anywhere (the optional hotkey, OnKey.txt, or the console:
-; call (CompileScript "WastelandBank/Open.txt")). At a Mojave Express dropbox it opens the counter
+; call (CompileScript "WastelandBank/Open.txt")). At a bank counter (a Mojave Express dropbox or a
+; casino cashier's window, MENear.txt) it opens the counter
 ; (Post.txt); elsewhere it says where the bank is. Since 2026-12-13 there is no bank card and no
 ; menu away from the dropboxes.
 int iNear
@@ -12,6 +13,6 @@ begin Function {}
 		let rFn := CompileScript "WastelandBank/Post.txt"
 		call rFn
 	else
-		MessageBoxEx "Wasteland Bank%rThe bank is at the Mojave Express dropboxes in Goodsprings, Primm, Novac, Freeside and on the Vegas Boulevard. Open one to bank, trade, reach the vault and the catalogue, or change your settings. Any mailbox takes goods to sell: leave them in it."
+		MessageBoxEx "Wasteland Bank%rThe bank is at every Mojave Express dropbox (Goodsprings, Primm, Novac, Freeside, the Vegas Boulevard station, and the ones the company opens as it grows), and at the cashier's window in the casinos. Open a dropbox or talk to the cashier to bank, trade, reach the vault and the catalogue, or change your settings. Any mailbox takes goods to sell: leave them in it."
 	endif
 end

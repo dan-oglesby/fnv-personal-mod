@@ -1,0 +1,36 @@
+; Wasteland Bank: the new Mojave Express dropboxes (2026-12-13), the company's own spread across the
+; Mojave. iWhat for site iK: 0 x, 1 y, 2 z (the ground there, a fallback when the terrain height
+; can't be read), 3 heading in degrees, 4 the worldspace (FalloutNV.esm, decimal), 5 1 = stand at z
+; (a deck, not the ground: GetTerrainHeight would find the road below). Positions read from
+; FalloutNV.esm's own references beside each spot (tools: scratch survey, 2026-12-13):
+;   0 the 188 Trading Post: on the overpass deck between the traders' tables (ParkTable02
+;     0x133D98, 0x133D99 at z 5519), WastelandNV 894758
+;   1 Camp McCarran: by the Mail Dropbox at the main gate (0x16930B, CampMcCarranGate)
+;   2 the Mojave Outpost: by where traveling merchants stop (VSpawnSpecialMerchantMaleGroup01Post188
+;     0x1650BC), toward the Mojave sign
+;   3 Boulder City: by the bus shelter and its benches (0x14E245), BoulderCityWorld 1361699
+;   4 Nellis: at the front gate by the Nellis sign (0x10407F, NellisFrontGate)
+int iK
+int iWhat
+array_var aD
+float fSv
+
+begin Function {iK, iWhat}
+	SetFunctionValue 0
+	if iK == 0
+		let aD := Ar_List 30880, 32005, 5519, 0, 894758, 1
+	elseif iK == 1
+		let aD := Ar_List -19679, 75235, 4398, 356, 894758, 0
+	elseif iK == 2
+		let aD := Ar_List -83250, -101800, 11010, 49, 894758, 0
+	elseif iK == 3
+		let aD := Ar_List 500, 5040, 1625, 0, 1361699, 0
+	elseif iK == 4
+		let aD := Ar_List 34880, 125900, 4320, 285, 894758, 0
+	else
+		return
+	endif
+	let fSv := aD[iWhat]
+	SetFunctionValue fSv
+	let aD := Ar_Null
+end
