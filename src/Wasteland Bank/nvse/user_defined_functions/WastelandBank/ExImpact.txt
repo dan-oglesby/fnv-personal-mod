@@ -1,0 +1,38 @@
+; Wasteland Exchange: how far your trade moves a stock (2026-12-13). fCaps is the trade's size in
+; caps, positive for buying or covering, negative for selling or shorting. The move is its share of
+; the company's market cap (shares outstanding "_wxSh" x price): buying 1 percent of the company moves
+; it about 1 percent, at most 25 percent either way in one trade. Returned as a change to the log
+; price; ExTrade.txt fills you at the end of the move and adds all of it to the ticker's shock
+; ("_wxS"), which fades like news (about half in a week, ExDay.txt). Only listed stocks: not the bank
+; (16, priced by your stake), the war bonds, the currencies or the funds (no shares of their own).
+int iT
+float fCaps
+float fImSh
+float fImP
+float fImCap
+float fImI
+ref rImP
+
+begin Function {iT, fCaps}
+	SetFunctionValue 0
+	if iT == 16
+		return
+	endif
+	let fImSh := player.AuxVarGetFlt "_wxSh" iT
+	if fImSh <= 0
+		return
+	endif
+	let rImP := CompileScript "WastelandBank/ExPrice.txt"
+	let fImP := call rImP iT
+	let fImCap := fImSh * fImP
+	if fImCap <= 0
+		return
+	endif
+	let fImI := fCaps / fImCap
+	if fImI > 0.25
+		let fImI := 0.25
+	elseif fImI < -0.25
+		let fImI := -0.25
+	endif
+	SetFunctionValue fImI
+end

@@ -37,23 +37,6 @@ begin Function {fGross, aVol, iN}
 	player.AuxVarSetFlt "_wbSaleAt" fAt
 	MessageEx "The couriers took %.0f item(s) to sell: about %.0f caps reaches your balance in a day." iN fNet
 
-	if eval (player.AuxVarGetFlt "_wmP" 0) <= 0
-		return	; Wasteland Market isn't running
-	endif
-	let rPush := CompileScript "WastelandMarket/Push.txt"
-	if eval (IsFormValid rPush) == 0
-		return
-	endif
-	let iCat := 0
-	while iCat < 10
-		let fVol := aVol[iCat]
-		if fVol != 0
-			call rPush iCat fVol
-		endif
-		let iCat += 1
-	loop
-	let rPush := CompileScript "WastelandMarket/Apply.txt"
-	if eval IsFormValid rPush
-		call rPush
-	endif
+	let rPush := CompileScript "WastelandBank/MarketMove.txt"
+	call rPush aVol
 end

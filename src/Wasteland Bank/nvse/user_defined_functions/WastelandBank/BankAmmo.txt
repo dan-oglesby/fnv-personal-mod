@@ -53,6 +53,8 @@ array_var aCnt
 array_var aWeap
 array_var aVol
 array_var aEntry
+array_var aMkVol
+ref rMkFn
 
 begin Function {iMode}
 	SetFunctionValue 0
@@ -347,6 +349,11 @@ begin Function {iMode}
 					call rFn fV
 					player.AddItem rCur iGot 1
 					let iMoved := iGot
+					let aMkVol := Ar_List 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+					let rMkFn := CompileScript "WastelandBank/MarketBuy.txt"
+					call rMkFn rCur iGot aMkVol
+					let rMkFn := CompileScript "WastelandBank/MarketMove.txt"
+					call rMkFn aMkVol	; buying through the bank moves the market too
 					let fV := fGross * (1 + fCut / 100)
 					MessageEx "The couriers sold you %.0f rounds for %.0f caps." iGot fV
 				else

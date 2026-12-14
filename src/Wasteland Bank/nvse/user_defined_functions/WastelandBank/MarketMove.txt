@@ -1,0 +1,30 @@
+; Wasteland Bank: moves Wasteland Market's prices for what you traded through the bank (aVol, caps
+; at original value per category: positive bought, negative sold), as any trade would: Push.txt for
+; each category, then Apply.txt sets the prices. Nothing without Wasteland Market. Used by SellDone.txt
+; (selling), CatClose.txt and BankAmmo.txt (buying) (2026-12-13).
+int iMmCat
+float fMmVol
+ref rMmPush
+array_var aVol
+
+begin Function {aVol}
+	if eval (player.AuxVarGetFlt "_wmP" 0) <= 0
+		return	; Wasteland Market isn't running
+	endif
+	let rMmPush := CompileScript "WastelandMarket/Push.txt"
+	if eval (IsFormValid rMmPush) == 0
+		return
+	endif
+	let iMmCat := 0
+	while iMmCat < 10
+		let fMmVol := aVol[iMmCat]
+		if fMmVol != 0
+			call rMmPush iMmCat fMmVol
+		endif
+		let iMmCat += 1
+	loop
+	let rMmPush := CompileScript "WastelandMarket/Apply.txt"
+	if eval IsFormValid rMmPush
+		call rMmPush
+	endif
+end

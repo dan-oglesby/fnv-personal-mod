@@ -248,6 +248,10 @@ let rChk := CompileScript "WastelandBank/ExHit.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
+let rChk := CompileScript "WastelandBank/ExImpact.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
 let rChk := CompileScript "WastelandBank/ExInit.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
@@ -497,6 +501,14 @@ if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
 let rChk := CompileScript "WastelandBank/ManagedBtn.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
+let rChk := CompileScript "WastelandBank/MarketBuy.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
+let rChk := CompileScript "WastelandBank/MarketMove.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif

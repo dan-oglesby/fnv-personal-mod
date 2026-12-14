@@ -32,6 +32,8 @@ array_var aEntry
 float fRdK
 ref rRdF
 ref rRdW
+array_var aMkVol
+ref rMkFn
 
 begin Function {iMenu}
 	if iMenu != 1008
@@ -57,6 +59,8 @@ begin Function {iMenu}
 	let fBase := 0
 	let fLb := 0
 	let iItems := 0
+	let aMkVol := Ar_List 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	let rMkFn := CompileScript "WastelandBank/MarketBuy.txt"
 	foreach aEntry <- aItems
 		let rItem := aEntry["value"]
 		let iN := call rStock rItem
@@ -75,6 +79,7 @@ begin Function {iMenu}
 				let fWt := GetWeight rItem
 				let fLb += iTaken * fWt
 				let iItems += iTaken
+				call rMkFn rItem iTaken aMkVol	; buying through the bank moves the market too
 			endif
 		elseif iLeft > iN
 			; more than the stock: you put some of your own in, which come back
@@ -92,6 +97,8 @@ begin Function {iMenu}
 	if iItems < 1
 		return
 	endif
+	let rMkFn := CompileScript "WastelandBank/MarketMove.txt"
+	call rMkFn aMkVol
 	if iMode == 2
 		let fV := 0 - fBase
 		let rFn := CompileScript "WastelandBank/ExCash.txt"

@@ -1,0 +1,25 @@
+; Wasteland Bank: notes iCount of rItem bought through the bank (catalogue orders, CatClose.txt;
+; ammo bought at a dropbox, BankAmmo.txt) in aVol, per Wasteland Market category, at original value
+; ("*_wmCat" category + 1, "*_wmV"), so MarketMove.txt can raise prices as buying from a merchant
+; would (2026-12-13). The mirror of SellOne.txt's selling volume.
+int iCount
+int iMbCat
+float fMbOrig
+float fMbVol
+ref rItem
+array_var aVol
+
+begin Function {rItem, iCount, aVol}
+	if iCount < 1
+		return
+	endif
+	let iMbCat := AuxVarGetFlt "*_wmCat" 0 rItem
+	if iMbCat < 1
+		return
+	endif
+	let iMbCat -= 1
+	let fMbOrig := AuxVarGetFlt "*_wmV" 0 rItem
+	let fMbVol := aVol[iMbCat]
+	let fMbVol += fMbOrig * iCount
+	let aVol[iMbCat] := fMbVol
+end

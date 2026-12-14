@@ -1,7 +1,10 @@
 ; Wasteland Exchange: trade through the bank balance. iAct 1 = buy fAmt caps' worth, 2 = sell fAmt
 ; of your shares (0.5 = half, 1 = all), 3 = short fAmt caps' worth, 4 = cover the whole short.
 ; Buying and covering pay the ask (price + 1.5%); selling and shorting get the bid (price - 1.5%).
-; Shares are fractional. Your own trades don't move the price. Trades go through a courier squad
+; Shares are fractional. Since 2026-12-13 your trades move listed stocks' prices (ExImpact.txt): you
+; are filled at the end of your own move (bought at the top, sold at the bottom, as with the bank's
+; shares), so what you hold is never marked above what you paid and a quick round trip costs about the
+; move; the move then fades like news over about a week. Trades go through a courier squad
 ; (2026-11-16; at a bank counter since 2026-11-18, PostNear.txt): away from one, nothing is traded. Prices can be read any time.
 ; WBNK (16) has 1,000 shares in all: you can't buy past that, or short it. Buying and selling NCR
 ; assets (Hub-listed stocks, War Bonds) and the sovereign debt fund moves the currencies a little
@@ -33,6 +36,11 @@ ref rStage
 ref rFlow
 
 float fPost
+float fImp
+float fI2
+float fSk
+float fImpPct
+ref rImp
 
 begin Function {iT, iAct, fAmt}
 	let rHere := CompileScript "WastelandBank/PostNear.txt"
@@ -72,6 +80,8 @@ begin Function {iT, iAct, fAmt}
 	let fP := call rPrice iT
 	let fAsk := fP * 1.015
 	let fBid := fP * 0.985
+	let fImp := 0
+	let rImp := CompileScript "WastelandBank/ExImpact.txt"
 	let fH := player.AuxVarGetFlt "_wxH" iT
 	let fC := player.AuxVarGetFlt "_wxC" iT
 	let fBal := player.AuxVarGetFlt "_wbBal"
@@ -88,6 +98,8 @@ begin Function {iT, iAct, fAmt}
 			MessageEx "Not enough in the bank. Deposit caps first."
 			return
 		endif
+		let fImp := call rImp iT fAmt
+		let fAsk *= Exp fImp	; filled at the end of your own move
 		let fQ := fAmt / fAsk
 		if iT == 16 && fH + fQ > 1000
 			let fQ := 1000 - fH
@@ -122,6 +134,9 @@ begin Function {iT, iAct, fAmt}
 			return
 		endif
 		let fQ := fH * fAmt
+		let fI2 := 0 - fQ * fBid
+		let fImp := call rImp iT fI2
+		let fBid *= Exp fImp
 		if iT == 16
 			let fPost := fH - fQ	; priced at the stake after the sale (see buying)
 			player.AuxVarSetFlt "_wxH" fPost iT
@@ -164,6 +179,9 @@ begin Function {iT, iAct, fAmt}
 			MessageEx "Not enough margin: you need equity of at least half your total short positions."
 			return
 		endif
+		let fI2 := 0 - fAmt
+		let fImp := call rImp iT fI2
+		let fBid *= Exp fImp
 		let fQ := fAmt / fBid
 		let fH -= fQ
 		let fC += fAmt
@@ -176,6 +194,9 @@ begin Function {iT, iAct, fAmt}
 			return
 		endif
 		let fQ := 0 - fH
+		let fI2 := fQ * fAsk
+		let fImp := call rImp iT fI2
+		let fAsk *= Exp fImp
 		let fV := fQ * fAsk
 		let fPart := fC - fV
 		let fH := 0
@@ -190,4 +211,15 @@ begin Function {iT, iAct, fAmt}
 
 	player.AuxVarSetFlt "_wxH" fH iT
 	player.AuxVarSetFlt "_wxC" fC iT
+	if fImp != 0
+		let fSk := player.AuxVarGetFlt "_wxS" iT
+		let fSk += fImp
+		player.AuxVarSetFlt "_wxS" fSk iT
+		let fImpPct := Exp fImp
+		let fImpPct -= 1
+		let fImpPct *= 100
+		if fImpPct >= 0.5 || fImpPct <= -0.5
+			MessageEx "Your order moved the price %.1f percent." fImpPct
+		endif
+	endif
 end
