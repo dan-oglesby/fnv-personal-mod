@@ -19,6 +19,7 @@ string_var sSpares
 ref rItem
 ref rVault
 ref rCb
+ref rFxR
 
 begin Function {}
 	let iSlot := player.AuxVarGetFlt "*_fxSel"
@@ -36,7 +37,8 @@ begin Function {}
 	let fC := fCur / fMax
 	let fPct := fC * 100
 	let fV := GetValue rItem
-	let fRate := player.AuxVarGetFlt "_wbFixRate"
+	let rFxR := CompileScript "WastelandBank/Rate.txt"
+	let fRate := call rFxR 9	; "_wbFixRate" x the scrap price
 	let fFull := fV * fRate * (1 - fC ^ 1.5)
 	let fBal := player.AuxVarGetFlt "_wbBal"
 	let iPlug := GetModIndex "WastelandBank.esp"

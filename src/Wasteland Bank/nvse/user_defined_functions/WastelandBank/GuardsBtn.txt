@@ -12,6 +12,8 @@ ref rBase
 ref rRef
 ref rAgent
 ref rFn
+float fGdK
+ref rGdR
 
 begin Function {iBtn}
 	if iBtn == 2
@@ -54,6 +56,9 @@ begin Function {iBtn}
 		return
 	endif
 	let fSign := player.AuxVarGetFlt "_wgSign"
+	let rGdR := CompileScript "WastelandBank/Rate.txt"
+	let fGdK := call rGdR 8
+	let fSign *= fGdK
 	let fBal := player.AuxVarGetFlt "_wbBal"
 	if fSign > fBal
 		MessageEx "Not enough in the bank to sign a guard on."

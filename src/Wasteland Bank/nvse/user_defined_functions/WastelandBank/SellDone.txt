@@ -22,7 +22,7 @@ begin Function {fGross, aVol, iN}
 	let rRateFn := CompileScript "WastelandBank/Rate.txt"
 	let fCut := call rRateFn 2
 	if eval (player.AuxVarGetFlt "*_wbMailSale") == 1
-		let fCut := player.AuxVarGetFlt "_wbMailCut"	; from a mailbox: carrying and guarding it (MailSell.txt)
+		let fCut := player.AuxVarGetFlt "*_wbMailCutNow"	; from a mailbox: carrying and guarding it, by the roads (MailSell.txt)
 		player.AuxVarSetFlt "*_wbMailSale" 0
 	endif
 	let fNet := fGross * (1 - fCut / 100)

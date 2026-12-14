@@ -1,0 +1,77 @@
+; Wasteland Bank: how dangerous the roads are where couriers carry your goods (2026-12-13), as a
+; multiple of their usual cut (0.5 to 2): the caravan route nearest rRdWhere (a mailbox, or you at a
+; dropbox), by either end's map marker (CvRoute.txt), at its danger right now (CvDanger.txt: the
+; route's own, the denarius and the NCR dollar, the marches on the Dam), plus recent trouble on it
+; (ambushes and lost caravans, RoadHeat.txt: "_wbHeat" by route, halving every week). A danger of 0.4,
+; an ordinary road, is the usual cut; 0.8 or worse doubles it, 0.2 or better halves it. Away from the
+; Mojave's roads (inside, or in another worldspace) it's the usual cut. Sets "*_wbRoadR" to the route.
+int iRd
+int iRdK
+int iRdBest
+int iRdId
+float fRdD
+float fRdBest
+float fRdDist
+float fRdHeat
+float fRdAge
+float fRdMult
+ref rRdWhere
+ref rRdMk
+ref rRdFn
+ref rRdWs
+
+begin Function {rRdWhere}
+	SetFunctionValue 1
+	player.AuxVarSetFlt "*_wbRoadR" -1
+	if eval (IsFormValid rRdWhere) == 0
+		return
+	endif
+	let rRdWs := rRdWhere.GetParentWorldspace
+	if eval (IsFormValid rRdWs) == 0
+		return
+	endif
+	let rRdFn := CompileScript "WastelandBank/CvRoute.txt"
+	let fRdBest := 999999999
+	let iRdBest := -1
+	let iRd := 0
+	while iRd < 7
+		let iRdK := 0
+		while iRdK < 2
+			let iRdId := call rRdFn iRd iRdK
+			let rRdMk := BuildRef 0 iRdId
+			if eval IsFormValid rRdMk
+				if eval (rRdMk.GetParentWorldspace) == rRdWs
+					let fRdDist := rRdWhere.GetDistance rRdMk
+					if fRdDist < fRdBest
+						let fRdBest := fRdDist
+						let iRdBest := iRd
+					endif
+				endif
+			endif
+			let iRdK += 1
+		loop
+		let iRd += 1
+	loop
+	if iRdBest < 0
+		return
+	endif
+	let rRdFn := CompileScript "WastelandBank/CvDanger.txt"
+	let fRdD := call rRdFn iRdBest
+	let fRdHeat := player.AuxVarGetFlt "_wbHeat" iRdBest
+	if fRdHeat > 0
+		let fRdAge := GameDaysPassed - (player.AuxVarGetFlt "_wbHeatDay" iRdBest)
+		if fRdAge < 0
+			let fRdAge := 0
+		endif
+		let fRdHeat *= 0.5 ^ (fRdAge / 7)
+		let fRdD += fRdHeat
+	endif
+	let fRdMult := fRdD / 0.4
+	if fRdMult < 0.5
+		let fRdMult := 0.5
+	elseif fRdMult > 2
+		let fRdMult := 2
+	endif
+	player.AuxVarSetFlt "*_wbRoadR" iRdBest
+	SetFunctionValue fRdMult
+end

@@ -9,6 +9,8 @@ int iOwed
 float fCost
 float fBal
 ref rFn
+float fGdK
+ref rGdR
 
 begin Function {iDays}
 	if eval (player.AuxVarGetFlt "_wgInit") == 0
@@ -30,6 +32,9 @@ begin Function {iDays}
 		return
 	endif
 	let fCost := player.AuxVarGetFlt "_wgWage"
+	let rGdR := CompileScript "WastelandBank/Rate.txt"
+	let fGdK := call rGdR 8	; danger pay: the richer you are (Rate.txt 8)
+	let fCost *= fGdK
 	let fCost *= iN * iDays
 	let fBal := player.AuxVarGetFlt "_wbBal"
 	if fBal >= fCost

@@ -25,6 +25,7 @@ float fH
 ref rItem
 ref rVault
 ref rNext
+ref rFxR
 
 begin Function {iBtn}
 	if iBtn == 7
@@ -67,7 +68,8 @@ begin Function {iBtn}
 	let fSpend := 0
 	if iBtn < 6 && fC < 1
 		let fV := GetValue rItem
-		let fRate := player.AuxVarGetFlt "_wbFixRate"
+		let rFxR := CompileScript "WastelandBank/Rate.txt"
+		let fRate := call rFxR 9	; "_wbFixRate" x the scrap price
 		let fV *= fRate
 		if fV < 1
 			let fV := 1

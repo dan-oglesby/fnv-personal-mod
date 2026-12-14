@@ -9,12 +9,27 @@
 ;         5 interest, as a multiple of the ordinary rate: 1 / 1.1 / 1.25
 ;         6 the managed account's monthly fee, percent: 2 / 1.5 / 1
 ;         7 the tier itself: 0 High roller, 1 Trader, 2 Mogul
+;         8 hired guards' pay, as a multiple of "_wgSign" and "_wgWage": by your wealth (Wealth.txt),
+;           1 at 20,000 caps, half again for every tenfold (0.5 at 2,000, 1.5 at 200,000, 2 at
+;           2,000,000 and up): the richer you are, the bigger the target they're guarding
+;         9 repairs, the multiple of an item's value a full repair costs: "_wbFixRate" x Wasteland
+;           Market's scrap price (category 9, "_wmP" 9; 1 without the market), 0.5 to 2
+; Since 2026-12-13 the prices move:
+;   - kinds 0 and 1 also follow your credit grade (Credit.txt): A x 0.5, B x 0.75, C x 1, D x 1.5,
+;     F x 2;
+;   - kind 2 also follows the road danger where you are (Road.txt, 0.5 to 2), as do the catalogue's
+;     delivery cut (CatClose.txt) and the mailbox cut (MailSell.txt, at the mailbox).
 ; The bank's owner sets the base fees ("_wbFeePct", "_wbVaultRate", "_wbSellCut": OwnerFees.txt).
 int iKind
 int iTier
 float fFees
 float fK
 float fR
+int iCg
+float fCk
+float fWl
+ref rRtFn
+ref rRtW
 
 begin Function {iKind}
 	let fFees := player.AuxVarGetFlt "_wbFees"
@@ -30,15 +45,34 @@ begin Function {iKind}
 	elseif iTier == 2
 		let fK := 0.5
 	endif
+	; credit grade: A x 0.5, B x 0.75, C x 1, D x 1.5, F x 2 (kinds 0 and 1)
+	let fCk := 1
+	if iKind <= 1
+		let rRtFn := CompileScript "WastelandBank/Credit.txt"
+		let iCg := call rRtFn 0
+		if iCg == 0
+			let fCk := 0.5
+		elseif iCg == 1
+			let fCk := 0.75
+		elseif iCg == 3
+			let fCk := 1.5
+		elseif iCg >= 4
+			let fCk := 2
+		endif
+	endif
 	if iKind == 0
 		let fR := player.AuxVarGetFlt "_wbFeePct"
-		let fR *= fK
+		let fR *= fK * fCk
 	elseif iKind == 1
 		let fR := player.AuxVarGetFlt "_wbVaultRate"
-		let fR *= fK
+		let fR *= fK * fCk
 	elseif iKind == 2
 		let fR := player.AuxVarGetFlt "_wbSellCut"
 		let fR *= fK
+		let rRtFn := CompileScript "WastelandBank/Road.txt"
+		let rRtW := player
+		let fCk := call rRtFn rRtW
+		let fR *= fCk
 	elseif iKind == 3
 		let fR := 2500
 		if iTier == 1
@@ -62,6 +96,32 @@ begin Function {iKind}
 		elseif iTier == 2
 			let fR := 1
 		endif
+	elseif iKind == 8
+		let rRtFn := CompileScript "WastelandBank/Wealth.txt"
+		let fWl := call rRtFn
+		if fWl < 2000
+			let fWl := 2000
+		endif
+		let fR := 1 + 0.5 * Log10 (fWl / 20000)
+		if fR < 0.5
+			let fR := 0.5
+		elseif fR > 2
+			let fR := 2
+		endif
+	elseif iKind == 9
+		let fCk := 1
+		if eval IsModLoaded "WastelandMarket.esp"
+			let fCk := player.AuxVarGetFlt "_wmP" 9
+			if fCk <= 0
+				let fCk := 1
+			elseif fCk < 0.5
+				let fCk := 0.5
+			elseif fCk > 2
+				let fCk := 2
+			endif
+		endif
+		let fR := player.AuxVarGetFlt "_wbFixRate"
+		let fR *= fCk
 	else
 		let fR := iTier
 	endif

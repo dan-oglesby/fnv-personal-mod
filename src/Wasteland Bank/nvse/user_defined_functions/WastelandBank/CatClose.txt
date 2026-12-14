@@ -29,6 +29,9 @@ ref rFn
 ref rStock
 array_var aItems
 array_var aEntry
+float fRdK
+ref rRdF
+ref rRdW
 
 begin Function {iMenu}
 	if iMenu != 1008
@@ -94,6 +97,10 @@ begin Function {iMenu}
 		let rFn := CompileScript "WastelandBank/ExCash.txt"
 		call rFn fV
 		let fCut := player.AuxVarGetFlt "_wbDelivCut"
+		let rRdF := CompileScript "WastelandBank/Road.txt"
+		let rRdW := player
+		let fRdK := call rRdF rRdW
+		let fCut *= fRdK	; the roads it comes along (Road.txt)
 		let fV := fBase * fCut / 100
 		let rFn := CompileScript "WastelandBank/Fee.txt"
 		call rFn fV

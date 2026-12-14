@@ -34,6 +34,7 @@ ref rLead
 ref rPkg
 ref rFn
 array_var aBases
+ref rHtF
 
 begin Function {}
 	let iState := player.AuxVarGetFlt "_cvState"
@@ -156,6 +157,8 @@ begin Function {}
 				let iIdx += 1
 			loop
 			MessageEx "Ambush ahead of the caravan!"
+			let rHtF := CompileScript "WastelandBank/RoadHeat.txt"
+			call rHtF iR	; couriers charge more on this road for a while (Road.txt)
 		endif
 	endif
 	; losing sight of it

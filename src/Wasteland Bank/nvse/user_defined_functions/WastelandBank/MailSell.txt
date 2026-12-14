@@ -35,6 +35,8 @@ array_var aMsSkip
 array_var aMsRefs
 array_var aMsEl
 array_var aMsVol
+float fMsRd
+ref rMsRd
 
 begin Function {}
 	if eval (player.AuxVarGetFlt "*_wbMailOpen") == 0
@@ -146,7 +148,14 @@ begin Function {}
 	if iMsN > 0
 		let fMsPct := fMsMult * 100
 		let fMsCut := player.AuxVarGetFlt "_wbMailCut"
-		MessageEx "Mailed off to sell at a merchant's price for your Barter (%.0f): %.0f percent of each item's value at its condition, less %.0f percent to carry and guard it." fMsSkill fMsPct fMsCut
+		let rMsRd := CompileScript "WastelandBank/Road.txt"
+		let fMsRd := call rMsRd rMsBox
+		let fMsCut *= fMsRd	; the roads from here (Road.txt)
+		if fMsCut > 90
+			let fMsCut := 90
+		endif
+		player.AuxVarSetFlt "*_wbMailCutNow" fMsCut
+		MessageEx "Mailed off to sell at a merchant's price for your Barter (%.0f): %.0f percent of each item's value at its condition, less %.0f percent to carry and guard it on these roads." fMsSkill fMsPct fMsCut
 		player.AuxVarSetFlt "*_wbMailSale" 1
 		let rMsOne := CompileScript "WastelandBank/SellDone.txt"
 		call rMsOne fMsGross aMsVol iMsN

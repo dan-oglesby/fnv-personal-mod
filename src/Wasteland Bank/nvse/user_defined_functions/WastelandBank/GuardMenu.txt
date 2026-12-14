@@ -6,6 +6,8 @@ float fWage
 float fDay
 string_var sMove
 ref rCb
+float fGdK
+ref rGdR
 
 begin Function {}
 	let iSlot := player.AuxVarGetFlt "*_wgSel"
@@ -22,6 +24,9 @@ begin Function {}
 		let iK += 1
 	loop
 	let fWage := player.AuxVarGetFlt "_wgWage"
+	let rGdR := CompileScript "WastelandBank/Rate.txt"
+	let fGdK := call rGdR 8
+	let fWage *= fGdK
 	let fDay := fWage * iN
 	let rCb := CompileScript "WastelandBank/GuardBtn.txt"
 	MessageBoxExAlt rCb "^Hired guard^Paid %.0f caps a day, like each of your %.0f guards (%.0f a day in all), from your bank balance.|%z|Dismiss|Close" fWage iN fDay sMove

@@ -12,6 +12,8 @@ float fBal
 float fDay
 string_var sBody
 ref rCb
+float fGdK
+ref rGdR
 
 begin Function {}
 	let iN := 0
@@ -26,6 +28,10 @@ begin Function {}
 	endif
 	let fSign := player.AuxVarGetFlt "_wgSign"
 	let fWage := player.AuxVarGetFlt "_wgWage"
+	let rGdR := CompileScript "WastelandBank/Rate.txt"
+	let fGdK := call rGdR 8	; danger pay: the richer you are, the bigger the target (Rate.txt 8)
+	let fSign *= fGdK
+	let fWage *= fGdK
 	let fDay := fWage * iN
 	let fBal := player.AuxVarGetFlt "_wbBal"
 	let sBody := sv_Construct "Company guards, by the day: %.0f caps to sign one on, then %.0f caps a day each, paid from your bank balance. Miss a day's pay and they warn you, miss two and they walk off.%r%rYour guards: %.0f of 3, %.0f caps a day. Balance: %.0f caps." fSign fWage iN fDay fBal

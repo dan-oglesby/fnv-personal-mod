@@ -33,6 +33,7 @@ string_var sName
 string_var sWhat
 ref rFn
 ref rMan
+ref rHtF
 
 begin Function {iOut}
 	let iR := player.AuxVarGetFlt "_cvRoute"
@@ -50,6 +51,10 @@ begin Function {iOut}
 	else
 		let fPay := fStake * 0.3
 		let sWhat := "was lost on the road. Some of the goods were salvaged"
+	endif
+	if iOut == 1 || iOut == 3
+		let rHtF := CompileScript "WastelandBank/RoadHeat.txt"
+		call rHtF iR	; a lost caravan: couriers charge more on this road for a while (Road.txt)
 	endif
 	; the market: the cargo's going price
 	let sMkt := ""

@@ -1,0 +1,28 @@
+; Wasteland Bank: trouble on a caravan route (2026-12-13): an ambush on a venture you escort
+; (CvTick.txt) or a venture lost on the road (CvEnd.txt). Adds 0.2 to the route's recent danger
+; ("_wbHeat", what's left of it after halving each week since "_wbHeatDay"), up to 0.5. Road.txt
+; reads it: couriers charge more to carry goods along a road that's been hit.
+int iHtR
+float fHtH
+float fHtAge
+
+begin Function {iHtR}
+	if iHtR < 0 || iHtR > 6
+		return
+	endif
+	let fHtH := player.AuxVarGetFlt "_wbHeat" iHtR
+	if fHtH > 0
+		let fHtAge := GameDaysPassed - (player.AuxVarGetFlt "_wbHeatDay" iHtR)
+		if fHtAge < 0
+			let fHtAge := 0
+		endif
+		let fHtH *= 0.5 ^ (fHtAge / 7)
+	endif
+	let fHtH += 0.2
+	if fHtH > 0.5
+		let fHtH := 0.5
+	endif
+	player.AuxVarSetFlt "_wbHeat" fHtH iHtR
+	let fHtAge := GameDaysPassed
+	player.AuxVarSetFlt "_wbHeatDay" fHtAge iHtR
+end

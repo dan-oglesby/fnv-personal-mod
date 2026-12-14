@@ -580,6 +580,14 @@ let rChk := CompileScript "WastelandBank/Report.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
 endif
+let rChk := CompileScript "WastelandBank/Road.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
+let rChk := CompileScript "WastelandBank/RoadHeat.txt"
+if eval (IsFormValid rChk) == 0
+	let iBad += 1
+endif
 let rChk := CompileScript "WastelandBank/Sectors.txt"
 if eval (IsFormValid rChk) == 0
 	let iBad += 1
