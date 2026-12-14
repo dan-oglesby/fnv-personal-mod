@@ -5,6 +5,8 @@
 ;   _wbKeep    caps auto-deposit leaves in your pocket
 ;   _wbFeePct  courier fee, percent of the cash moved (2)   _wbVaultRate  vault fee, caps a pound (1)
 ;   _wbSellCut couriers' cut of what they sell for you, percent (10)
+;   _wbMailCut their cut on what you leave in a mailbox, for carrying and guarding it, percent (25)
+;   _wmaRiskPref the managed account's risk you'd like (risk + 1; MaDay.txt raises it as stages open)
 ;   _wbSet     settings version; each version's block runs once, in order (2026-11-17: the version-2
 ;              block used to sit last, after version 3 had already been set, so it never ran and the
 ;              selling cut stayed 0; version 8 puts it right)
@@ -97,6 +99,22 @@ begin Function {}
 		player.AuxVarSetFlt "_wbSet" 11
 		player.AuxVarSetFlt "_wbFixRate" 1	; repairs: a full repair from nothing costs the item's value times this (Fix.txt)
 		player.AuxVarSetFlt "_wbFixSpare" 25	; and each stored spare restores this percent of condition, free
+	endif
+	if eval (player.AuxVarGetFlt "_wbSet") < 12
+		; Dan's defaults (2026-12-13), set once for every character, existing ones included
+		player.AuxVarSetFlt "_wbSet" 12
+		player.AuxVarSetFlt "_wbAutoConv" 1	; auto-convert at each dropbox visit: on
+		player.AuxVarSetFlt "_wbAutoDep" 0	; auto-deposit: off
+		player.AuxVarSetFlt "_wbKeep" 2000	; what auto-deposit would leave in your pocket
+		player.AuxVarSetFlt "_wbCardPay" 1	; spend your balance at merchants: on
+		player.AuxVarSetFlt "_wbArrAmmo" 1	; at a dropbox: top up the weapon in hand, a magazine for each empty one
+		player.AuxVarSetFlt "_wbAmmoTo" 300	; to 300 rounds
+		player.AuxVarSetFlt "_wbRefillN" 5	; and keep 5 of every aid item the vault holds
+		player.AuxVarSetFlt "_wxAutoMode" 1	; Exchange auto-invest: index
+		player.AuxVarSetFlt "_wxReserve" 25000	; keeping 25,000 caps out of it
+		player.AuxVarSetFlt "_wxDripAll" 0	; reinvest all dividends: off
+		player.AuxVarSetFlt "_wmaRiskPref" 4	; managed account: Hedge fund (risk 3, + 1) once the stage allows (MaDay.txt)
+		player.AuxVarSetFlt "_wbMailCut" 25	; couriers' cut for carrying and guarding mailbox sales, percent (MailSell.txt)
 	endif
 	let rFn := CompileScript "WastelandBank/LegInit.txt"
 	call rFn

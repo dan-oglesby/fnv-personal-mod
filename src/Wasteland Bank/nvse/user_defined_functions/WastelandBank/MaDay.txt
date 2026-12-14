@@ -112,6 +112,24 @@ begin Function {iDay}
 	endif
 	player.AuxVarSetFlt "_wmaVal" fVal
 
+	; the risk you chose as a default ("_wmaRiskPref", risk + 1; Init.txt), as high as your wealth stage
+	; allows: All in opens at Financier (4), Hedge fund at Fund manager (5). Changing the risk yourself
+	; (ManagedBtn.txt) clears it.
+	let iRisk := player.AuxVarGetFlt "_wmaRiskPref"
+	if iRisk > 0
+		let iRisk -= 1
+		if eval iRisk == 3 && (player.AuxVarGetFlt "_wbStage") < 5
+			let iRisk := 2
+		endif
+		if eval iRisk == 2 && (player.AuxVarGetFlt "_wbStage") < 4
+			let iRisk := 1
+		endif
+		if eval iRisk != (player.AuxVarGetFlt "_wmaRisk")
+			player.AuxVarSetFlt "_wmaRisk" iRisk
+			player.AuxVarSetFlt "_wmaReb" 1
+		endif
+	endif
+
 	; 4. rebalance
 	if eval (iDay % 3) == 0 || (player.AuxVarGetFlt "_wmaReb") == 1
 		player.AuxVarSetFlt "_wmaReb" 0

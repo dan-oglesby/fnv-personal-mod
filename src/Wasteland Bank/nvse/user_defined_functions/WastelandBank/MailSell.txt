@@ -3,8 +3,8 @@
 ; holds beyond what it held when you opened it goes at a fair price: what a merchant pays you in
 ; person at your Barter skill, by the game's own settings (fBarterSellBase + fBarterSellMult x
 ; Barter / 100: 45 percent of the value at Barter 0, 90 at 100), on each copy's value at its condition
-; with its weapon mods (MailValue.txt; the plain value without ShowOff). No courier cut. Paid into
-; your balance a day later, and Wasteland Market's prices move as with any sale (SellDone.txt).
+; with its weapon mods (MailValue.txt; the plain value without ShowOff). The couriers keep "_wbMailCut"
+; percent (25) for carrying and guarding it to market. Paid into your balance a day later, and Wasteland Market's prices move as with any sale (SellDone.txt).
 ; Quest items, money, casino chips and worthless things come back to you.
 int iMsK
 int iMsNum
@@ -23,6 +23,7 @@ float fMsSum
 float fMsAvg
 float fMsGross
 float fMsPct
+float fMsCut
 ref rMsBox
 ref rMsItem
 ref rMsRef
@@ -144,8 +145,9 @@ begin Function {}
 	endif
 	if iMsN > 0
 		let fMsPct := fMsMult * 100
-		MessageEx "Mailed off to sell at a merchant's price for your Barter (%.0f): %.0f percent of each item's value at its condition." fMsSkill fMsPct
-		player.AuxVarSetFlt "*_wbNoCut" 1
+		let fMsCut := player.AuxVarGetFlt "_wbMailCut"
+		MessageEx "Mailed off to sell at a merchant's price for your Barter (%.0f): %.0f percent of each item's value at its condition, less %.0f percent to carry and guard it." fMsSkill fMsPct fMsCut
+		player.AuxVarSetFlt "*_wbMailSale" 1
 		let rMsOne := CompileScript "WastelandBank/SellDone.txt"
 		call rMsOne fMsGross aMsVol iMsN
 	endif
