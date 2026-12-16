@@ -36,7 +36,7 @@ begin Function {}
 	let fCur := player.GetEquippedCurrentHealth iSlot
 	let fC := fCur / fMax
 	let fPct := fC * 100
-	let fV := GetValue rItem
+	let fV := GetValueAlt rItem
 	let rFxR := CompileScript "WastelandBank/Rate.txt"
 	let fRate := call rFxR 9	; "_wbFixRate" x the scrap price
 	let fFull := fV * fRate * (1 - fC ^ 1.5)

@@ -67,7 +67,7 @@ begin Function {iBtn}
 	; then the money
 	let fSpend := 0
 	if iBtn < 6 && fC < 1
-		let fV := GetValue rItem
+		let fV := GetValueAlt rItem
 		let rFxR := CompileScript "WastelandBank/Rate.txt"
 		let fRate := call rFxR 9	; "_wbFixRate" x the scrap price
 		let fV *= fRate

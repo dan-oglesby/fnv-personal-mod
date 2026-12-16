@@ -1,5 +1,6 @@
 ; Wasteland Market: sorts every loaded item into a price category, on every load. An item's original
-; value is read once per game session and kept ("*_wmV"): JIP's SetBaseItemValue changes the base form
+; value is read once per game session and kept ("*_wmV"), with JIP's GetValueAlt: xNVSE's GetValue reads
+; 0 for aid, which left food, medicine and chems out of the market until 2026-12-15. SetValueAlt changes the base form
 ; until the game exits, loading a save doesn't undo it, and JIP keeps temporary aux variables across
 ; loads too, so re-reading GetValue after a reload took the market's price as the original and
 ; compounded it with every reload (review 2026-11-18). Items are listed with
@@ -67,7 +68,7 @@ begin Function {}
 			if eval (IsFormValid rForm) == 0
 				continue
 			endif
-			let iVal := GetValue rForm
+			let iVal := GetValueAlt rForm
 			let fV0 := AuxVarGetFlt "*_wmV" 0 rForm
 			if fV0 >= 1
 				let iVal := fV0	; the value first read this session, before any price was applied

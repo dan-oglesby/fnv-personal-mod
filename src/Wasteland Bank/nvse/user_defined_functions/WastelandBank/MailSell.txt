@@ -130,7 +130,7 @@ begin Function {}
 		if iMsTot > 0
 			let fMsAvg := fMsSum / iMsTot
 		else
-			let fMsAvg := GetValue rMsItem
+			let fMsAvg := GetValueAlt rMsItem
 		endif
 		if fMsAvg < 1
 			rMsBox.RemoveItemTarget rMsItem player iMsAdd 0

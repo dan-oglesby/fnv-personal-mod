@@ -7,7 +7,7 @@
 ; (equip it from the Pip-Boy) shows what's moving and why.
 ;
 ; How: every load, each item is sorted into a category and its original value noted (Classify.txt);
-; prices are applied with JIP SetBaseItemValue (Apply.txt), so they change everywhere at once.
+; prices are applied with JIP SetValueAlt (Apply.txt), so they change everywhere at once.
 ; Trades are measured from what you carry when a barter opens and closes (menu 1053). Run by JIP LN
 ; NVSE's script runner (ln_: new game and every load). Needs xNVSE and JIP LN.
 

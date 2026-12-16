@@ -263,7 +263,7 @@ begin Function {iMode}
 			let rItem := aMove[iK]
 			let iN := aCnt[iK]
 			let iK += 1
-			let fV := GetValue rItem
+			let fV := GetValueAlt rItem
 			let fBox += iN * fV
 			if iMode == 4
 				let fWt := call rOne rItem iN player aVol
@@ -304,7 +304,7 @@ begin Function {iMode}
 				endif
 				let iK := iGot - iK
 				if iK > 0
-					let fV := GetValue rCur
+					let fV := GetValueAlt rCur
 					let fBox += iK * fV
 					let fWt := call rOne rCur iK player aVol
 					let fGross += fWt
@@ -327,7 +327,7 @@ begin Function {iMode}
 			endif
 			let iGot := 500 - iHave
 			if iGot > 0
-				let fV := GetValue rCur
+				let fV := GetValueAlt rCur
 				if fV < 1
 					let fV := 1
 				endif

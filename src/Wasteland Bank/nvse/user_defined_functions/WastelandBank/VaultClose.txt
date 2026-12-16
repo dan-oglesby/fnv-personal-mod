@@ -53,7 +53,7 @@ begin Function {iMenu}
 		let iDiff := iCnt - iWas
 		if iDiff > 0
 			if eval (GetType rItem) == 41
-				let fWt := GetValue rItem
+				let fWt := GetValueAlt rItem
 				let fBox += iDiff * fWt	; loose ammo put in: reboxed
 			endif
 		endif

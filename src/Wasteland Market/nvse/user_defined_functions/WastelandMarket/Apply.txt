@@ -1,5 +1,5 @@
 ; Wasteland Market: sets every categorised item's value to its original value times its
-; category's price multiplier (JIP SetBaseItemValue, at least 1 cap). That changes buying and
+; category's price multiplier (JIP SetValueAlt, which can set aid too, as xNVSE's SetBaseItemValue can't; at least 1 cap). That changes buying and
 ; selling prices everywhere at once. Run after loading and whenever prices change.
 int iN
 int iIdx
@@ -40,7 +40,7 @@ begin Function {}
 		if iNew < 1
 			let iNew := 1
 		endif
-		SetBaseItemValue rForm iNew
+		SetValueAlt rForm iNew
 	loop
 	let aP := Ar_Null
 end

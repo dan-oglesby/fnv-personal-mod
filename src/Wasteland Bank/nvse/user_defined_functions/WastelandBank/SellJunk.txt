@@ -76,7 +76,7 @@ begin Function {iDo}
 		if eval IsQuestItem rItem
 			continue
 		endif
-		if eval (GetValue rItem) < 1
+		if eval (GetValueAlt rItem) < 1
 			continue
 		endif
 		if eval (Ar_Find rItem aSkip) >= 0
@@ -101,7 +101,7 @@ begin Function {iDo}
 		endif
 		Ar_Append aItems rItem
 		Ar_Append aCnts iCnt
-		let fV := GetValue rItem
+		let fV := GetValueAlt rItem
 		let fGross += fV * iCnt * 0.5
 		let iN += iCnt
 	loop

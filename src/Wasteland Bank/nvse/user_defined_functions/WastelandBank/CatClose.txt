@@ -74,7 +74,7 @@ begin Function {iMenu}
 			endif
 			if iTaken > 0
 				player.RemoveItemTarget rItem rShip iTaken 1
-				let fV := GetValue rItem
+				let fV := GetValueAlt rItem	; not GetValue: it reads 0 for aid, which made it free (2026-12-15)
 				let fBase += iTaken * fV
 				let fWt := GetWeight rItem
 				let fLb += iTaken * fWt

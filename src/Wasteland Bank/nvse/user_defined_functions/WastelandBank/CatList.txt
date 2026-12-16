@@ -5,7 +5,7 @@
 ;   Doctor's Bag 831580, Weapon Repair Kit 1313384, Pack of Cigarettes 213097, Carton 213096
 ;   ammo: 5.56mm 16960, 10mm 16961, 9mm 584963, .308 439612, 5mm 439613, .357 584962, .44 168830,
 ;   12 gauge 584949, Energy Cell 132978, Microfusion Cell 17541, Electron Charge Pack 439614,
-;   .22LR 518695, Flamer Fuel 168835
+;   .22LR 518695, Flamer Fuel 168817 (168835, the Missile, until 2026-12-15)
 int iId
 ref rItem
 array_var aIds
@@ -13,7 +13,7 @@ array_var aOut
 array_var aEntry
 
 begin Function {}
-	let aIds := Ar_List 211910, 86435, 574808, 574802, 574814, 574810, 86430, 86377, 86375, 86376, 831580, 1313384, 213097, 213096, 16960, 16961, 584963, 439612, 439613, 584962, 168830, 584949, 132978, 17541, 439614, 518695, 168835
+	let aIds := Ar_List 211910, 86435, 574808, 574802, 574814, 574810, 86430, 86377, 86375, 86376, 831580, 1313384, 213097, 213096, 16960, 16961, 584963, 439612, 439613, 584962, 168830, 584949, 132978, 17541, 439614, 518695, 168817
 	let aOut := Ar_Construct "array"
 	foreach aEntry <- aIds
 		let iId := aEntry["value"]

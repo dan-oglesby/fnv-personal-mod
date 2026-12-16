@@ -69,13 +69,13 @@ begin Function {iMenu}
 		if iCnt < 1
 			continue
 		endif
-		if eval (IsQuestItem rItem) || (GetValue rItem) < 1 || (Ar_Find rItem aSkip) >= 0
+		if eval (IsQuestItem rItem) || (GetValueAlt rItem) < 1 || (Ar_Find rItem aSkip) >= 0
 			rBox.RemoveItemTarget rItem player iCnt 0
 			let iBack += iCnt
 			continue
 		endif
 		if eval (GetType rItem) == 41
-			let fV := GetValue rItem
+			let fV := GetValueAlt rItem
 			let fBox += iCnt * fV	; loose ammo: reboxed before it's sold
 		endif
 		let fV := call rOne rItem iCnt rBox aVol

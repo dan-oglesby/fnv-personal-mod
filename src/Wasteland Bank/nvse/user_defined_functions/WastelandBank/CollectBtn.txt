@@ -97,7 +97,7 @@ begin Function {iBtn}
 				if eval (IsQuestItem rItem) || rItem == rCaps
 					continue
 				endif
-				let iV := GetValue rItem
+				let iV := GetValueAlt rItem
 				if iV > iBestV
 					let iBestV := iV
 					let rBest := rItem

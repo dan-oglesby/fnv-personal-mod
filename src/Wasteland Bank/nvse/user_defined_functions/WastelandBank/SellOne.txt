@@ -1,6 +1,7 @@
 ; Wasteland Bank: the couriers take iCount of rItem from rFrom (you, or the consignment box) to
 ; sell. Returns what merchants pay for them: half the item's current value (Wasteland Market's
-; prices are already in the value, through SetBaseItemValue). Adds the original value sold to
+; prices are already in the value). GetValueAlt (JIP), not xNVSE's GetValue, which reads 0 for every
+; aid item (food, drink, medicine, chems): until 2026-12-15 those were handed back as worthless. Adds the original value sold to
 ; aVol, per Wasteland Market category (the item's "*_wmCat", category + 1), so SellDone.txt can
 ; move the market as any sale would.
 int iCount
@@ -17,7 +18,7 @@ begin Function {rItem, iCount, rFrom, aVol}
 	if iCount < 1
 		return
 	endif
-	let fV := GetValue rItem
+	let fV := GetValueAlt rItem
 	rFrom.RemoveItem rItem iCount 1
 	let iCat := AuxVarGetFlt "*_wmCat" 0 rItem
 	if iCat > 0
