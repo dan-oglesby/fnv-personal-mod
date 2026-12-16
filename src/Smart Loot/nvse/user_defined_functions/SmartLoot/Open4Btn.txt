@@ -1,0 +1,65 @@
+; Smart Loot: page 4 buttons. 0 how much better: off > any > 10 > 25 > 50 percent; 1 armor; 2 too weak:
+; take or leave; 3 grenades and the like 5 > 10 > 20 > no cap; 4 gear to sell: left > 20 > 50 > 100 caps
+; a pound; 5 back to page 1.
+int iBtn
+float fVal
+ref rNext
+
+begin Function {iBtn}
+	if iBtn == 5
+		let rNext := CompileScript "SmartLoot/Open.txt"
+		call rNext
+		return
+	endif
+	if iBtn == 0
+		let fVal := player.AuxVarGetFlt "_slWeap"
+		if fVal < 0
+			let fVal := 0
+		elseif fVal < 10
+			let fVal := 10
+		elseif fVal < 25
+			let fVal := 25
+		elseif fVal < 50
+			let fVal := 50
+		else
+			let fVal := -1
+		endif
+		player.AuxVarSetFlt "_slWeap" fVal
+	elseif iBtn == 1
+		let fVal := 1 - (player.AuxVarGetFlt "_slArmr")
+		player.AuxVarSetFlt "_slArmr" fVal
+	elseif iBtn == 2
+		let fVal := 1 - (player.AuxVarGetFlt "_slWeak")
+		player.AuxVarSetFlt "_slWeak" fVal
+	elseif iBtn == 3
+		let fVal := player.AuxVarGetFlt "_slThrow"
+		if fVal <= 0
+			let fVal := 5
+		elseif fVal < 10
+			let fVal := 10
+		elseif fVal < 20
+			let fVal := 20
+		else
+			let fVal := 0
+		endif
+		player.AuxVarSetFlt "_slThrow" fVal
+	elseif iBtn == 4
+		let fVal := player.AuxVarGetFlt "_slGearSell"
+		if fVal <= 0
+			let fVal := 20
+		elseif fVal < 50
+			let fVal := 50
+		elseif fVal < 100
+			let fVal := 100
+		else
+			let fVal := 0
+		endif
+		player.AuxVarSetFlt "_slGearSell" fVal
+	endif
+	; weigh everything up again with the new settings
+	let fVal := player.AuxVarGetFlt "*_slGV"
+	let fVal += 1
+	player.AuxVarSetFlt "*_slGV" fVal
+	let rNext := CompileScript "SmartLoot/Open4.txt"
+	call rNext
+end

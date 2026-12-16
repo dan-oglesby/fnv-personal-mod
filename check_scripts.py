@@ -233,10 +233,25 @@ def udf_problems(text, names, udf_keys, is_udf):
         m = re.match(r'(SetUIStringEx|MessageEx|MessageBoxEx|sv_Construct)\b.*"[^"]*%z[^"]*"\s+(.*)$', code)
         if m and '"' in m.group(2):
             out.append("line %d: a literal string passed for %%z (use a string variable)" % n)
+        # PrintF takes a file and one string, no format values (2026-12-15: Smart Loot's Rank.txt and
+        # Lifetime Wear's Wear.txt passed some, so neither compiled, and no one noticed for ten days)
+        m = re.match(r'PrintF\s+"[^"]*"\s+(?:"[^"]*"|\w+)(.*)$', code, re.I)
+        if m and m.group(1).strip():
+            out.append("line %d: PrintF with format values (build the text with sv_Construct first)" % n)
         m = re.search(r'MessageBox(?:Ex|ExAlt)?\b[^"]*"([^"]*)"', code)
         if m and m.group(1).count("|") > 10:
             out.append("line %d: more than 10 message box buttons" % n)
     return out
+
+
+def failed_last_run(udf_keys):
+    """Our function files the game refused to compile the last time it ran (nvse.log). Only a notice:
+    the log is older than any fix made since."""
+    if not NVSE_LOG.exists():
+        return []
+    log = NVSE_LOG.read_text(encoding="latin1", errors="replace")
+    bad = re.findall(r"Failed to precompile script file at .*?user_defined_functions/(\S+)", log)
+    return sorted({b.replace("\\", "/") for b in bad if b.replace("\\", "/").lower() in udf_keys})
 
 
 def main():
@@ -266,6 +281,8 @@ def main():
     sys.path.insert(0, str(ROOT / "tools"))
     import timer_slots
     problems += timer_slots.check()
+    for f in failed_last_run(udf_keys):
+        print("NOTE: the game failed to compile %s last time it ran (nvse.log): fixed since, or still broken?" % f)
     for p in problems:
         print("SCRIPT PROBLEM:", p)
     if not problems:

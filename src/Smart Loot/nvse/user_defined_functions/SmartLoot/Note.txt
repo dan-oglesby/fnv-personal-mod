@@ -1,35 +1,57 @@
-; Smart Loot: after a weapon is picked up, says why (if messages are on): a spare for repairing your
-; equipped weapon, or an upgrade, with its DPS against your best so far.
+; Smart Loot: after a weapon or armor is picked up, says why (if messages are on): a spare for
+; repairing what you use, or an upgrade, with its rating against your best (2026-12-15: Judge.txt
+; leaves "*_slUpF" 1, the rating "*_slUpR", your old best "*_slUpB" and what it was up against
+; "*_slUpS"). An upgrade then becomes the best to beat, so nothing lesser is taken after it.
 int iType
-int iSkill
 int iPlug
-float fDps
+int iSlotN
+float fRtN
 float fBest
+float fHitN
+float fDpsN
 ref rList
 ref rItem
 
 begin Function {rItem}
-	if eval (player.AuxVarGetFlt "_slMsg") < 1
+	let iType := GetType rItem
+	if iType != 40 && iType != 24
 		return
 	endif
-	let iType := GetType rItem
-	if iType != 40
+	if eval (player.AuxVarGetFlt "*_slUpF") == 1
+		player.AuxVarSetFlt "*_slUpF" 0
+		let fRtN := player.AuxVarGetFlt "*_slUpR"
+		let fBest := player.AuxVarGetFlt "*_slUpB"
+		let iSlotN := player.AuxVarGetFlt "*_slUpS"
+		player.AuxVarSetFlt "*_slBest" fRtN iSlotN
+		if iType == 40
+			; its skill's best and your best overall
+			let iSlotN := GetWeaponSkill rItem
+			if iSlotN > 0 && iSlotN < 80
+				player.AuxVarSetFlt "*_slBest" fRtN iSlotN
+			endif
+			if eval fRtN > (player.AuxVarGetFlt "*_slBest" 0)
+				player.AuxVarSetFlt "*_slBest" fRtN 0
+			endif
+		endif
+		if eval (player.AuxVarGetFlt "_slMsg") < 1
+			return
+		endif
+		if iType == 40
+			let fHitN := GetCalculatedWeaponDamage rItem
+			let fDpsN := GetCalculatedWeaponDPS rItem
+			MessageEx "Smart Loot: better weapon, %n (%.0f damage, %.0f DPS). Rated %.0f, your best %.0f" rItem fHitN fDpsN fRtN fBest
+		else
+			let fHitN := GetArmorDT rItem
+			MessageEx "Smart Loot: better armor, %n (DT %.0f). Rated %.1f, your best %.1f" rItem fHitN fRtN fBest
+		endif
+		return
+	endif
+	if eval (player.AuxVarGetFlt "_slMsg") < 1
 		return
 	endif
 	let iPlug := GetModIndex "SmartLoot.esp"
 	let rList := BuildRef iPlug 2051
 	if eval (ListGetFormIndex rList rItem) >= 0
 		MessageEx "Smart Loot: %n, a spare for repairs" rItem
-		return
 	endif
-	let fDps := GetCalculatedWeaponDPS rItem
-	let iSkill := GetWeaponSkill rItem
-	let fBest := 0
-	if (iSkill > 0) && (iSkill < 80)
-		let fBest := player.AuxVarGetFlt "*_slDPS" iSkill
-	endif
-	if fBest <= 0
-		let fBest := player.AuxVarGetFlt "*_slDPS" 0
-	endif
-	MessageEx "Smart Loot: %n, %.0f DPS (your best: %.0f)" rItem fDps fBest
 end

@@ -4,7 +4,8 @@
 ; A locked, unowned container is unlocked first if the setting allows: with its key, or with your
 ; Lockpick skill if the lock is no harder than your skill (and, if set, a bobby pin), for the same
 ; XP as Auto Loot Ultimate gives (20, plus 10 per lock level). "Requires key" locks need the key.
-; Items keep their condition and mods: RemoveItemTarget (JIP) moves them whole.
+; Items keep their condition and mods: RemoveItemTarget (JIP) moves them whole. Of several copies of a
+; weapon or piece of armor, the best one is taken (Copy.txt; JIP RemoveMeIRAlt).
 int iType
 int iLock
 int iSet
@@ -29,6 +30,16 @@ int iLog
 int iDead
 int iLockd
 string_var sLog
+int iMods
+int iAt
+int iPickN
+int iKeyB
+float fCnd
+array_var aCps
+array_var aCp
+ref rCopy
+ref rPick
+ref rInv
 
 begin Function {rRef, iBudget}
 	SetFunctionValue 0
@@ -89,6 +100,7 @@ begin Function {rRef, iBudget}
 	endif
 
 	let rFn := CompileScript "SmartLoot/Judge.txt"
+	let rCopy := CompileScript "SmartLoot/Copy.txt"
 	; a "visit": the container was out of reach on the previous check and is in reach now
 	if iType == 27
 		let iNow := player.AuxVarGetFlt "*_slTickN"
@@ -100,6 +112,12 @@ begin Function {rRef, iBudget}
 	endif
 	let iMoved := 0
 	let iNum := rRef.GetNumItems
+	; Survey.txt found nothing here better than yours: its weapons and armor needn't be rated
+	let iKeyB := player.AuxVarGetFlt "*_slGV"
+	let iKeyB := iKeyB * 1000 + 1 + iNum
+	if eval (rRef.AuxVarGetFlt "*_slSvK") != iKeyB
+		let iKeyB := 0
+	endif
 	let iIdx := iNum - 1
 	while iIdx >= 0
 		if iMoved >= iBudget
@@ -111,13 +129,45 @@ begin Function {rRef, iBudget}
 			continue
 		endif
 		let iHave := rRef.GetItemCount rItem
-		let iTake := call rFn rItem iHave
+		let iType := GetType rItem
+		let fCnd := 1
+		let iMods := 0
+		let iPickN := -1
+		if iType != 40 && iType != 24
+			let iMods := 0
+		elseif iKeyB > 0
+			let fCnd := -1	; not rated (Judge.txt)
+		elseif eval IsFormValid rCopy
+			let fCnd := call rCopy rRef rItem
+			let iMods := player.AuxVarGetFlt "*_slCpM"
+			let iPickN := player.AuxVarGetFlt "*_slCpN"
+		endif
+		let iTake := call rFn rItem iHave fCnd iMods
 		if iLog == 1
 			let sLog := sv_Construct "  %i %n x%.0f: take %.0f" rItem rItem iHave iTake
 			PrintF "SmartLoot.log" sLog
 		endif
 		if iTake > 0
-			rRef.RemoveItemTarget rItem player iTake 1	; 1 = clear the old owner, so nothing arrives marked stolen
+			let rPick := 0
+			if iPickN >= 0 && iTake == 1 && iHave > 1
+				; several copies, one wanted: the best of them
+				let aCps := rRef.GetInvRefsForItem rItem
+				let iAt := 0
+				foreach aCp <- aCps
+					if iAt == iPickN
+						let rInv := aCp["value"]
+						let rPick := rInv
+					endif
+					let iAt += 1
+				loop
+			endif
+			if eval IsFormValid rPick
+				rPick.RemoveMeIRAlt 1 1 player	; 1 of it, owner cleared
+			else
+				rRef.RemoveItemTarget rItem player iTake 1	; 1 = clear the old owner, so nothing arrives marked stolen
+			endif
+			let aCps := Ar_Null
+			let aCp := Ar_Null
 			let rSnd := CompileScript "SmartLoot/Sound.txt"
 			call rSnd rItem
 			let rSnd := CompileScript "SmartLoot/Note.txt"
@@ -126,6 +176,7 @@ begin Function {rRef, iBudget}
 		endif
 	loop
 	; searched all the way through (not stopped by the budget): show it, once per visit
+	let iType := GetType (rRef.GetBaseObject)
 	if iType == 27 && iIdx < 0
 		let iVisit := rRef.AuxVarGetFlt "*_slVisit"
 		if eval (rRef.AuxVarGetFlt "*_slAjarV") != iVisit

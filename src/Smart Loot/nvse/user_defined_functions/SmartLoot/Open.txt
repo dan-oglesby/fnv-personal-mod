@@ -6,7 +6,6 @@ string_var sOnBtn
 string_var sRatio
 string_var sAmmo
 string_var sWeap
-string_var sWeak
 string_var sRep
 string_var sBody
 ref rCb
@@ -30,28 +29,22 @@ begin Function {}
 	endif
 	let fVal := player.AuxVarGetFlt "_slWeap"
 	let sWeap := "off"
-	if fVal == 0
-		let sWeap := "any with more DPS than your best"
-	elseif fVal > 0
-		let sWeap := sv_Construct "%.0f percent more DPS than your best" fVal
-	endif
-	let sWeak := "taken anyway"
-	if eval (player.AuxVarGetFlt "_slWeak") == 1
-		let sWeak := "left"
+	if fVal >= 0
+		let sWeap := "only what's better than yours"
 	endif
 	let fVal := player.AuxVarGetFlt "_slRep"
 	let sRep := "off"
 	if fVal > 0
-		let sRep := sv_Construct "when your equipped weapon is under %.0f percent condition" fVal
+		let sRep := sv_Construct "when your equipped weapon or body armor is under %.0f percent condition" fVal
 	endif
 
 	let fVal := player.AuxVarGetFlt "_slRad"
 	let sBody := sv_Construct "Auto-loot: %z. Reach: %.0f units.%r" sOn fVal
 	let sBody := sBody + (sv_Construct "Always taken: keys, notes, and anything with no weight but some value (caps, money, stimpaks, magazines).%r")
 	let sBody := sBody + (sv_Construct "Ammo for any weapon you carry: %z.%r" sAmmo)
-	let sBody := sBody + (sv_Construct "Weapons: %z (the Pip-Boy DPS, with your skills). Ones you are too weak for: %z.%r" sWeap sWeak)
+	let sBody := sBody + (sv_Construct "Weapons and armor: %z.%r" sWeap)
 	let sBody := sBody + (sv_Construct "Spare copies for repairs: %z.%r" sRep)
 	let sBody := sBody + (sv_Construct "Everything else: %z." sRatio)
 	let rCb := CompileScript "SmartLoot/OpenBtn.txt"
-	MessageBoxExAlt rCb "^Smart Loot^%z|%z|Change reach|Change value per pound|Change ammo cap|Change weapon upgrades|Too weak: take or leave|Change repair spares|More settings|Close" sBody sOnBtn
+	MessageBoxExAlt rCb "^Smart Loot^%z|%z|Change reach|Change value per pound|Change ammo cap|Weapons and armor...|Change repair spares|More settings|Close" sBody sOnBtn
 end

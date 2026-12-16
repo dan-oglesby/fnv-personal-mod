@@ -1,5 +1,6 @@
 ; Smart Loot: how many of an item to take (0 = leave it). rItem is the base item, iHave how many
-; are there. Rules, in order:
+; are there; for a weapon or armor, fCdJ is the best copy's condition (0 to 1, or -1 when Survey.txt
+; has already found it no better than yours) and iMdJ its fitted mods (Copy.txt). Rules, in order:
 ;   quest items: left unless the setting says otherwise. Unplayable items (creature parts,
 ;     NPC-only gear): always left.
 ;   currency of every kind, NCR dogtags, skill magazines and bobby pins (SLAlwaysTake): all, quest
@@ -8,8 +9,12 @@
 ;   aid with no weight (chems, stimpaks...): all, even if worth nothing.
 ;   no weight but some value (caps, money, magazines...): all.
 ;   ammo: only types a carried weapon fires, up to the cap per calibre (boxed rounds count).
-;   weapons: a copy of your worn-down equipped weapon (repair setting), or one whose DPS beats your
-;     best of the same skill (or your best overall if you carry none of that skill) by the margin.
+;   weapons and armor (2026-12-15): a copy of your worn-down equipped weapon or body armor (repair
+;     setting), at most two spares; or one copy of an upgrade: its rating (Rate.txt: damage, DPS,
+;     armor, condition and how it suits you) beats your best of the same skill or slot (Slot.txt) by
+;     the margin, and it's the best of everything in reach (Survey.txt). Any other is left, unless
+;     "_slGearSell" caps a pound is set and it's worth that. An upgrade may use the carry reserve.
+;   grenades, mines and thrown weapons: up to "_slThrow" of each.
 ;   weapon mods: ones that fit a carried weapon, if you don't have one already.
 ;   fission batteries, while you own power armor: up to "_slBatt" (Fission Power's fuel).
 ;   energy weapon ammo, while you own power armor and Fission Power runs on it: up to "_slCells"
@@ -20,19 +25,24 @@
 ; Learning (2026-12-05, docs/smart-loot-engine.md), once Want.txt has turned it on ("*_slLrn" 1):
 ;   ammo for your weapons is taken up to what Rank.txt worked out from what you fire and the armor
 ;   you fight ("*_slTgt": the best type up to your need, worse types only to fill a gap), and ammo
-;   is no longer taken just for its value unless "_slAmmoSell" is 1. Weapons are judged by DPS
-;   against that armor (Eff.txt), and only skills you use keep a best of their own.
+;   is no longer taken just for its value unless "_slAmmoSell" is 1. Weapons are rated against
+;   that armor, and only skills you use keep a best of their own.
 ; Weighted items are then limited so the carry-weight reserve is never used.
 int iType
 int iTake
 int iOwn
 int iCap
-int iSkill
+int iMdJ
+int iSlotJ
+int iUpJ
+int iGearJ
+int iThrJ
 int iPlug
 float fWt
 float fVal
 float fSet
-float fDps
+float fCdJ
+float fRtJ
 float fBest
 float fRoom
 ref rList
@@ -42,10 +52,11 @@ int iHave
 int iBoxed
 int iNoVal
 int iLrnJ
-ref rEffJ
+ref rFnJ
 
-begin Function {rItem, iHave}
+begin Function {rItem, iHave, fCdJ, iMdJ}
 	SetFunctionValue 0
+	player.AuxVarSetFlt "*_slUpF" 0	; 1 when this is an upgrade (Note.txt says so)
 	if eval (IsFormValid rItem) == 0 || iHave < 1
 		return
 	endif
@@ -87,6 +98,8 @@ begin Function {rItem, iHave}
 
 	let iTake := 0
 	let iNoVal := 0
+	let iUpJ := 0
+	let iGearJ := 0
 	let iLrnJ := player.AuxVarGetFlt "*_slLrn"
 	let iOwn := player.GetItemCount rItem
 	let iPlug := GetModIndex "SmartLoot.esp"
@@ -131,33 +144,60 @@ begin Function {rItem, iHave}
 				endif
 			endif
 		endif
-	elseif iType == 40
+	elseif iType == 40 || iType == 24
+		let iGearJ := 1	; not taken by the rule for everything else
 		let rList := BuildRef iPlug 2051
+		let iThrJ := 0
+		if iType == 40
+			let iThrJ := GetWeaponType rItem
+		endif
 		if eval (ListGetFormIndex rList rItem) >= 0
-			let iTake := 1
-		elseif eval (player.AuxVarGetFlt "_slWeap") >= 0
-			let rEffJ := CompileScript "SmartLoot/Eff.txt"
-			if eval IsFormValid rEffJ
-				let fDps := call rEffJ rItem
-			else
-				let fDps := GetCalculatedWeaponDPS rItem
+			; a spare for repairs, two at most besides the one you use
+			if iOwn < 3
+				let iTake := 1
 			endif
-			let iSkill := GetWeaponSkill rItem
-			let fBest := 0
-			if (iSkill > 0) && (iSkill < 80)
-				let fBest := player.AuxVarGetFlt "*_slDPS" iSkill
+		elseif iThrJ >= 10
+			; grenades, mines, thrown weapons
+			let iCap := player.AuxVarGetFlt "_slThrow"
+			let iTake := iHave
+			if iCap > 0
+				let iTake := iCap - iOwn
+				if iTake > iHave
+					let iTake := iHave
+				endif
 			endif
-			if fBest <= 0
-				let fBest := player.AuxVarGetFlt "*_slDPS" 0
-			endif
+		else
 			let fSet := player.AuxVarGetFlt "_slWeap"
-			let fBest := fBest * (100 + fSet) / 100
-			if fDps > fBest
-				let iTake := iHave
-				if eval (player.AuxVarGetFlt "_slWeak") == 1
-					if eval (GetWeaponRequiredStrength rItem) > (player.GetAV Strength)
-						let iTake := 0
-					endif
+			if eval iType == 24 && (player.AuxVarGetFlt "_slArmr") == 0
+				let fSet := -1
+			endif
+			let iSlotJ := -1
+			let rFnJ := CompileScript "SmartLoot/Slot.txt"
+			if eval fSet >= 0 && fCdJ >= 0 && (IsFormValid rFnJ)
+				let iSlotJ := call rFnJ rItem
+			endif
+			let rFnJ := CompileScript "SmartLoot/Rate.txt"
+			if eval iSlotJ >= 0 && (IsFormValid rFnJ)
+				let fRtJ := call rFnJ rItem fCdJ iMdJ
+				let fBest := player.AuxVarGetFlt "*_slBest" iSlotJ
+				; better by the margin, and by a whole point (so a hat isn't swapped over a trifle)
+				let fSet := fBest * (100 + fSet) / 100
+				if eval fRtJ > fSet && fRtJ >= (fBest + 1) && fRtJ >= (player.AuxVarGetFlt "*_slRch" iSlotJ)
+					let iTake := 1
+					let iUpJ := 1
+					player.AuxVarSetFlt "*_slUpF" 1
+					player.AuxVarSetFlt "*_slUpR" fRtJ
+					player.AuxVarSetFlt "*_slUpB" fBest
+					player.AuxVarSetFlt "*_slUpS" iSlotJ
+				endif
+			endif
+		endif
+		; the rest, to sell
+		if iTake < 1 && iThrJ < 10
+			let fSet := player.AuxVarGetFlt "_slGearSell"
+			if fSet > 0
+				if eval fVal >= (fSet * fWt)
+					let iTake := iHave
 				endif
 			endif
 		endif
@@ -188,7 +228,7 @@ begin Function {rItem, iHave}
 		endif
 	endif
 	; anything not already wanted: worth enough per pound?
-	if iTake < 1 && iNoVal == 0
+	if iTake < 1 && iNoVal == 0 && iGearJ == 0
 		let fSet := player.AuxVarGetFlt "_slRatio"
 		if fSet > 0
 			if fVal >= fSet * fWt
@@ -199,11 +239,19 @@ begin Function {rItem, iHave}
 	if iTake < 1
 		return
 	endif
-	; the carry-weight reserve
+	; the carry-weight reserve (an upgrade may use it, but never overload you)
 	let fRoom := player.GetAV CarryWeight
-	let fRoom -= player.AuxVarGetFlt "_slRes"
+	if iUpJ == 0
+		let fRoom -= player.AuxVarGetFlt "_slRes"
+	endif
 	let fRoom -= player.GetAV InventoryWeight
 	if fRoom < fWt
+		player.AuxVarSetFlt "*_slUpF" 0
+		; say once a session that something better is being left
+		if eval iUpJ == 1 && (player.AuxVarGetFlt "_slMsg") >= 1 && (AuxVarGetFlt "*_slNoRm" 0 rItem) == 0
+			AuxVarSetFlt "*_slNoRm" 1 0 rItem
+			MessageEx "Smart Loot: no room for a better %n (%.0f lb, rated %.0f, your best %.0f)" rItem fWt fRtJ fBest
+		endif
 		return
 	endif
 	if iTake * fWt > fRoom

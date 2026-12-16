@@ -54,11 +54,21 @@ Until then, everything works as before.
   - With `_slAmmoSell` 0, no ammo is taken just for its value. Before learning, the caps-per-pound
     rule took all heavy ammo in Hardcore (5.56 is about 100 caps/lb), which made the 300 cap moot.
 - **Weapons:**
-  - DPS is scaled by the share of a hit that gets through `_slDT` (Eff.txt), for both carried and
+  - Since 2026-12-15, weapons and armor are rated as a whole (Rate.txt, RateGun.txt, RateSuit.txt;
+    the README explains the sums, `tools/sim_gear_ratings.py` mirrors them), and only the best find in
+    reach is taken (Survey.txt). Before that:
+  - DPS was scaled by the share of a hit that gets through `_slDT` (Eff.txt, now gone), for both carried and
     candidate weapons.
   - Want.txt keeps a per-skill best only for skills you use: the weapon has at least 5% of your
     recent shots, or it's equipped.
   - In any other skill, a find must beat your best overall.
+
+## Fixed 2026-12-15: learned ammo targets never ran
+
+Rank.txt passed format values to `PrintF`, which takes only a file and one string, so the file never
+compiled and every ammo type fell back to the flat `_slAmmo` cap. It builds the line with
+`sv_Construct` now. `check_scripts.py` refuses the mistake, and names any of our files the game failed to
+compile the last time it ran.
 
 ## Known approximations
 
@@ -77,8 +87,8 @@ Until then, everything works as before.
    `learn:` lines, `_slDT`, and the top ammo by fading count, to check the targets feel right.
 2. **Aid:** `SetOnUseAidItemEventHandler` gives the same fading counts for stimpaks, food and
    chems. `_slAid` (5 of each) would become a per-item target from use.
-3. **Armor:** loot body armor and helmets that beat what you wear on DT per pound, and skip heavy
-   armor when you play light (learned from what you wear).
+3. **Armor:** done 2026-12-15 (RateSuit.txt). Still to do: skip heavy armor when you play light
+   (learned from what you wear).
 4. **Location profiles:** keep `_slDT` per worldspace or region (Mojave, Dead Money's Sierra
    Madre, the Divide, Big MT). Rank and Eff would then use the local value, so you'd stock armor
    piercing before heading somewhere armored.

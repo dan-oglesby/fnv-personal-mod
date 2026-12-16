@@ -42,6 +42,7 @@ ref rRkL
 ref rRkA
 ref rRkBox
 ref rRkDecay
+string_var sRkLog
 
 begin Function {rRkW}
 	if eval (IsFormValid rRkW) == 0
@@ -212,7 +213,10 @@ begin Function {rRkW}
 		if eval (player.AuxVarGetFlt "_slDebug") == 1 && (AuxVarGetFlt "*_slTgtL" 0 rRkA) != (iRkTgt + 1)
 			let iRkOld := iRkTgt + 1
 			AuxVarSetFlt "*_slTgtL" iRkOld 0 rRkA
-			PrintF "SmartLoot.log" "learn: %n for %n: keep %.0f (score %.1f of best %.1f, fired %.0f lately, armor DT %.1f)" rRkA rRkW iRkTgt fRkSc fRkBest fRkUse fRkDT
+			; PrintF takes just the file and one string (2026-12-15: passing it the values kept this whole
+			; file from compiling, so no learned target was ever set)
+			let sRkLog := sv_Construct "learn: %n for %n: keep %.0f (score %.1f of best %.1f, fired %.0f lately, armor DT %.1f)" rRkA rRkW iRkTgt fRkSc fRkBest fRkUse fRkDT
+			PrintF "SmartLoot.log" sRkLog
 		endif
 		let iRkK += 1
 	loop

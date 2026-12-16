@@ -1,6 +1,6 @@
 ; Smart Loot (2026-11-14): auto-loot that takes what is useful to you now instead of whole
-; categories. Ammo for the weapons you carry (up to a cap), weapons with more DPS than your best,
-; spares for repairs, weapon mods that fit, a few of each aid item, keys, notes, anything weightless
+; categories. Ammo for the weapons you carry (up to a cap), the best weapons and armor in reach that
+; beat yours (Rate.txt), spares for repairs, weapon mods that fit, a few of each aid item, keys, notes, anything weightless
 ; with value, and anything else worth enough caps per pound. Loose items, unowned containers (unlocked
 ; with your skill when that's no crime) and corpses, within reach, never stealing.
 ;
@@ -111,6 +111,61 @@ if eval IsModLoaded "SmartLoot.esp"
 		print "Smart Loot: SmartLoot/Want.txt failed to compile, so the part that uses it is off (details: nvse.log)"
 		print "Smart Loot: Want.txt failed to compile (see nvse.log)"
 	endif
+	let rChk := CompileScript "SmartLoot/Rate.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Rate.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/RateGun.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: RateGun.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/RateSuit.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: RateSuit.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Slot.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Slot.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Copy.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Copy.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Weigh.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Weigh.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Survey.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Survey.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Learn.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Learn.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Decay.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Decay.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Rank.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Rank.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Shot.txt"
+	if eval (IsFormValid rChk) == 0
+		let iBad += 1
+		print "Smart Loot: Shot.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
 	let rChk := CompileScript "SmartLoot/OnEquip.txt"
 	if eval (IsFormValid rChk) == 0
 		let iMenuBad += 1
@@ -158,6 +213,16 @@ if eval IsModLoaded "SmartLoot.esp"
 		let iMenuBad += 1
 		print "Smart Loot: SmartLoot/Open3Btn.txt failed to compile, so the part that uses it is off (details: nvse.log)"
 		print "Smart Loot: Open3Btn.txt failed to compile (see nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Open4.txt"
+	if eval (IsFormValid rChk) == 0
+		let iMenuBad += 1
+		print "Smart Loot: Open4.txt failed to compile, so the part that uses it is off (details: nvse.log)"
+	endif
+	let rChk := CompileScript "SmartLoot/Open4Btn.txt"
+	if eval (IsFormValid rChk) == 0
+		let iMenuBad += 1
+		print "Smart Loot: Open4Btn.txt failed to compile, so the part that uses it is off (details: nvse.log)"
 	endif
 	let rChk := CompileScript "SmartLoot/Survive.txt"
 	if eval (IsFormValid rChk) == 0

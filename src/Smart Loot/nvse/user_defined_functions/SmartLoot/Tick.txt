@@ -4,6 +4,8 @@
 ;    check.
 ; 2. Scans of references within reach, sorted into loose items and containers or corpses. Nothing
 ;    is picked up during the scan: picking up mid-scan is what crashed Auto Loot Enhanced.
+;    Before anything is picked up, the weapons and armor in all of it are looked over (Survey.txt), so
+;    that of several finds better than yours only the best is taken (2026-12-15).
 ;    With Scan Null Fix loaded: three typed scans, containers (27), actors (200) and items (201).
 ;    Without it: one scan of every reference (type 0), because xNVSE's typed matchers crash on a
 ;    reference with no base form, and Scan Null Fix is what patches them (it unloads itself when
@@ -52,6 +54,10 @@ ref rWS
 ref rPC
 ref rAlways
 ref rProd
+ref rSurvey
+int iRk
+int iMods
+float fCnd
 
 begin Function {}
 	if player.GetDead
@@ -282,6 +288,31 @@ begin Function {}
 	let rOwned := CompileScript "SmartLoot/Owned.txt"
 	let rSnd := CompileScript "SmartLoot/Sound.txt"
 	let rNote := CompileScript "SmartLoot/Note.txt"
+	; the best weapons and armor in reach, before anything is picked up ("*_slRch", per Slot.txt index)
+	if eval (player.AuxVarGetFlt "*_slRchN") != 0 || (player.AuxVarGetFlt "*_slRchI") == 0
+		let iRk := 0
+		while iRk < 84
+			player.AuxVarSetFlt "*_slRch" 0 iRk
+			let iRk += 1
+		loop
+		player.AuxVarSetFlt "*_slRchN" 0
+		player.AuxVarSetFlt "*_slRchI" 1
+	endif
+	let rSurvey := CompileScript "SmartLoot/Survey.txt"
+	if eval IsFormValid rSurvey
+		foreach aEntry <- aLoose
+			let rRef := aEntry["value"]
+			if eval IsFormValid rRef
+				call rSurvey rRef
+			endif
+		loop
+		foreach aEntry <- aBoxes
+			let rRef := aEntry["value"]
+			if eval IsFormValid rRef
+				call rSurvey rRef
+			endif
+		loop
+	endif
 	let iActs := 0
 	foreach aEntry <- aLoose
 		if iActs >= 10
@@ -309,9 +340,32 @@ begin Function {}
 		if iHave < 1
 			let iHave := 1
 		endif
-		let iTake := call rJudge rBase iHave
-		; a loose stack is picked up whole: only if all of it is wanted (ammo: any room under the cap)
-		if eval iTake >= iHave || (iTake > 0 && (GetType rBase) == 41)
+		let fCnd := 1
+		let iMods := 0
+		let iType := GetType rBase
+		if iType == 40 || iType == 24
+			; this copy's condition and fitted mods, or -1 when Survey.txt found it no better than yours
+			let fCnd := rRef.GetItemRefCurrentHealth 1
+			let iRk := player.AuxVarGetFlt "*_slGV"
+			let iRk := iRk * 1000 + 1
+			if eval (rRef.AuxVarGetFlt "*_slSvK") == iRk
+				let fCnd := -1
+			endif
+			let iRk := rRef.GetWeaponRefModFlags
+			if eval (LogicalAnd iRk 1)
+				let iMods += 1
+			endif
+			if eval (LogicalAnd iRk 2)
+				let iMods += 1
+			endif
+			if eval (LogicalAnd iRk 4)
+				let iMods += 1
+			endif
+		endif
+		let iTake := call rJudge rBase iHave fCnd iMods
+		; a loose stack is picked up whole: only if all of it is wanted (ammo: any room under the cap,
+		; or an upgrade)
+		if eval iTake >= iHave || (iTake > 0 && ((GetType rBase) == 41 || (player.AuxVarGetFlt "*_slUpF") == 1))
 			if iOwn == 2
 				rRef.SetOwnership	; an enemy's: make it yours first, so taking it is no theft
 			endif
@@ -344,7 +398,7 @@ begin Function {}
 		if iOwn == 1
 			continue
 		endif
-		if eval (call rJudge rProd 1) < 1
+		if eval (call rJudge rProd 1 1 0) < 1
 			continue
 		endif
 		if iOwn == 2

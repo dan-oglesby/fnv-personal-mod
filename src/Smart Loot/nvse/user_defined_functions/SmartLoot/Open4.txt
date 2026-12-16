@@ -1,0 +1,45 @@
+; Smart Loot: settings, page 4 (weapons and armor, 2026-12-15; from page 1).
+float fVal
+string_var sUp
+string_var sArm
+string_var sWeak
+string_var sThrow
+string_var sSell
+string_var sBody
+ref rCb
+
+begin Function {}
+	let fVal := player.AuxVarGetFlt "_slWeap"
+	let sUp := "off"
+	if fVal == 0
+		let sUp := "any rated above your best"
+	elseif fVal > 0
+		let sUp := sv_Construct "rated at least %.0f percent above your best" fVal
+	endif
+	let sArm := "no"
+	if eval (player.AuxVarGetFlt "_slArmr") == 1
+		let sArm := "yes"
+	endif
+	let sWeak := "taken anyway"
+	if eval (player.AuxVarGetFlt "_slWeak") == 1
+		let sWeak := "left"
+	endif
+	let fVal := player.AuxVarGetFlt "_slThrow"
+	let sThrow := "no cap"
+	if fVal > 0
+		let sThrow := sv_Construct "up to %.0f of each" fVal
+	endif
+	let fVal := player.AuxVarGetFlt "_slGearSell"
+	let sSell := "left"
+	if fVal > 0
+		let sSell := sv_Construct "taken to sell, if worth %.0f caps a pound" fVal
+	endif
+	let sBody := sv_Construct "Upgrades: %z.%r" sUp
+	let sBody := sBody + (sv_Construct "Weapons are rated on damage, DPS over reloads, the armor you fight, accuracy, condition, weight, ammo, and your skills and Strength.%r")
+	let sBody := sBody + (sv_Construct "Armor too: %z. Rated on DT, what it's enchanted with, condition, weight and how far it slows you.%r" sArm)
+	let sBody := sBody + (sv_Construct "Weapons you are too weak for: %z.%r" sWeak)
+	let sBody := sBody + (sv_Construct "Grenades, mines and thrown weapons: %z.%r" sThrow)
+	let sBody := sBody + (sv_Construct "Other weapons and armor: %z." sSell)
+	let rCb := CompileScript "SmartLoot/Open4Btn.txt"
+	MessageBoxExAlt rCb "^Smart Loot^%z|Change how much better|Armor on or off|Too weak: take or leave|Change grenades to keep|Change gear to sell|Back" sBody
+end

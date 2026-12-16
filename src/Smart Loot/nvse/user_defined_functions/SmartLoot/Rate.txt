@@ -1,0 +1,54 @@
+; Smart Loot: one rating for a weapon or a piece of armor (2026-12-15), so a find can be weighed
+; against what you carry. rRtI is the base item, fRtC that copy's condition (0 to 1) and iRtM how many
+; weapon mods it has fitted. Higher is better; weapons compare with weapons and armor with armor.
+; RateGun.txt and RateSuit.txt do the item's own part, worked out once per want-list rebuild and kept
+; on the form ("*_slRtS", valid while "*_slRtV" is the player's "*_slWV"). Then this copy's state:
+;   weapon: under 75% condition it loses damage as in the game (0.67% per 1%), and 5% more for each
+;     fitted mod. Armor: under 50% condition it loses protection as in the game (1% per 1%).
+;   anything all but broken counts for a third.
+int iRtM
+int iRtT
+int iRtV
+float fRtC
+float fRtS
+ref rRtI
+ref rRtFn
+
+begin Function {rRtI, fRtC, iRtM}
+	SetFunctionValue 0
+	if eval (IsFormValid rRtI) == 0
+		return
+	endif
+	let iRtT := GetType rRtI
+	if iRtT != 40 && iRtT != 24
+		return
+	endif
+	let iRtV := player.AuxVarGetFlt "*_slWV"
+	if eval iRtV > 0 && (AuxVarGetFlt "*_slRtV" 0 rRtI) == iRtV
+		let fRtS := AuxVarGetFlt "*_slRtS" 0 rRtI
+	else
+		if iRtT == 40
+			let rRtFn := CompileScript "SmartLoot/RateGun.txt"
+		else
+			let rRtFn := CompileScript "SmartLoot/RateSuit.txt"
+		endif
+		if eval (IsFormValid rRtFn) == 0
+			return
+		endif
+		let fRtS := call rRtFn rRtI
+		AuxVarSetFlt "*_slRtS" fRtS 0 rRtI
+		AuxVarSetFlt "*_slRtV" iRtV 0 rRtI
+	endif
+	if iRtT == 40
+		if fRtC < 0.75
+			let fRtS := fRtS * (1 - (0.75 - fRtC) * 0.67)
+		endif
+		let fRtS := fRtS * (1 + 0.05 * iRtM)
+	elseif fRtC < 0.5
+		let fRtS := fRtS * (0.5 + fRtC)
+	endif
+	if fRtC < 0.02
+		let fRtS := fRtS / 3
+	endif
+	SetFunctionValue fRtS
+end

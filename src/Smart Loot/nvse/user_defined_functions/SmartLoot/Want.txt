@@ -5,13 +5,14 @@
 ; - SLWantMods (0x802): every weapon mod that fits a carried weapon.
 ; - SLWantRepair (0x803): your equipped weapon, if its condition is under the repair setting.
 ; - "*_slPA": 1 if you carry any power armor (Fission Power's fuel, kept by Judge.txt).
-; - "*_slDPS" (temporary): your best DPS per weapon skill, index = the skill's actor value code,
-;   and index 0 = your best DPS overall. DPS is the Pip-Boy's own figure (JohnnyGuitar's
-;   GetCalculatedWeaponDPS: your skills, perks and ammo, at full condition).
+; - SLWantRepair also gets your body armor, under the same setting (2026-12-15).
+; - "*_slBest" (temporary): your best rating (Rate.txt, the best copy of each thing you carry), index =
+;   a weapon skill's actor value code, 0 = your best weapon overall, 81 to 83 = body armor, headgear,
+;   eyes and face (Slot.txt). Grenades, mines and thrown weapons are supplies and don't count.
 ; Learning (2026-12-05, docs/smart-loot-engine.md), once "_slLearn" is on and you have fired at least
 ; 20 shots lately ("*_slLrn" 1; before that everything works as it did):
-; - DPS is taken against the armor you have been fighting (Eff.txt).
-; - only skills you use count for "*_slDPS": a weapon skill none of your recent shots used (under
+; - weapons are rated against the armor you have been fighting (RateGun.txt).
+; - only skills you use count for "*_slBest": a weapon skill none of your recent shots used (under
 ;   5% of them), and not the equipped weapon's, keeps no best, so a weapon of that skill must beat
 ;   your best overall ("*_slSkU" marks the skills you use).
 ; - each carried weapon's ammo gets a target (Rank.txt), rebuilt every time ("*_slWV" counts rebuilds).
@@ -32,10 +33,16 @@ ref rItem
 ref rAm
 ref rEntry
 ref rIm
-ref rWEff
+ref rWRate
+ref rWCopy
+ref rWSlot
+int iWMods
+int iWSlot
+float fWCond
 ref rWRank
 ref rWDecay
 ref rWEq
+ref rWEq2
 int iWLrn
 float fWAll
 float fWUse
@@ -54,7 +61,9 @@ begin Function {}
 	player.AuxVarSetFlt "*_slWV" iK
 	let iWLrn := 0
 	let fWAll := 0
-	let rWEff := CompileScript "SmartLoot/Eff.txt"
+	let rWRate := CompileScript "SmartLoot/Rate.txt"
+	let rWCopy := CompileScript "SmartLoot/Copy.txt"
+	let rWSlot := CompileScript "SmartLoot/Slot.txt"
 	let rWRank := CompileScript "SmartLoot/Rank.txt"
 	let rWDecay := CompileScript "SmartLoot/Decay.txt"
 	if eval (player.AuxVarGetFlt "_slLearn") == 1 && (IsFormValid rWDecay)
@@ -66,10 +75,11 @@ begin Function {}
 	endif
 	player.AuxVarSetFlt "*_slLrn" iWLrn
 	let rWEq := player.GetEquippedObject 5
+	let rWEq2 := player	; you, for the calls below
 	; indexed aux arrays must be filled in order: zero every slot first
 	let iIdx := 0
-	while iIdx < 80
-		player.AuxVarSetFlt "*_slDPS" 0 iIdx
+	while iIdx < 84
+		player.AuxVarSetFlt "*_slBest" 0 iIdx
 		player.AuxVarSetFlt "*_slSkU" 0 iIdx
 		let iIdx += 1
 	loop
@@ -86,6 +96,17 @@ begin Function {}
 		if eval (GetType rItem) == 24
 			if eval IsPowerArmor rItem
 				player.AuxVarSetFlt "*_slPA" 1	; you own power armor: keep fission batteries (Judge.txt)
+			endif
+			; your best armor for its slot
+			if eval (IsFormValid rWSlot) && (IsFormValid rWRate) && (IsFormValid rWCopy)
+				let iWSlot := call rWSlot rItem
+				if iWSlot > 80
+					let fWCond := call rWCopy rWEq2 rItem
+					let fDps := call rWRate rItem fWCond 0
+					if eval fDps > (player.AuxVarGetFlt "*_slBest" iWSlot)
+						player.AuxVarSetFlt "*_slBest" fDps iWSlot
+					endif
+				endif
 			endif
 			continue
 		endif
@@ -118,12 +139,17 @@ begin Function {}
 			endif
 			let iK += 1
 		loop
-		; best DPS for its skill, and overall
+		; grenades, mines and thrown weapons: supplies, not rated
+		if eval (GetWeaponType rItem) >= 10
+			continue
+		endif
+		; best rating for its skill, and overall
 		let iSkill := GetWeaponSkill rItem
-		if eval (IsFormValid rWEff)
-			let fDps := call rWEff rItem
-		else
-			let fDps := GetCalculatedWeaponDPS rItem
+		let fDps := 0
+		if eval (IsFormValid rWRate) && (IsFormValid rWCopy)
+			let fWCond := call rWCopy rWEq2 rItem
+			let iWMods := player.AuxVarGetFlt "*_slCpM"
+			let fDps := call rWRate rItem fWCond iWMods
 		endif
 		if iWLrn == 1 && iSkill > 0 && iSkill < 80
 			let fWUse := call rWDecay rItem 0
@@ -135,14 +161,14 @@ begin Function {}
 			endif
 		endif
 		if (iSkill > 0) && (iSkill < 80)
-			let fBest := player.AuxVarGetFlt "*_slDPS" iSkill
+			let fBest := player.AuxVarGetFlt "*_slBest" iSkill
 			if fDps > fBest
-				player.AuxVarSetFlt "*_slDPS" fDps iSkill
+				player.AuxVarSetFlt "*_slBest" fDps iSkill
 			endif
 		endif
-		let fBest := player.AuxVarGetFlt "*_slDPS" 0
+		let fBest := player.AuxVarGetFlt "*_slBest" 0
 		if fDps > fBest
-			player.AuxVarSetFlt "*_slDPS" fDps 0
+			player.AuxVarSetFlt "*_slBest" fDps 0
 		endif
 	loop
 
@@ -151,10 +177,26 @@ begin Function {}
 		let iIdx := 1
 		while iIdx < 80
 			if eval (player.AuxVarGetFlt "*_slSkU" iIdx) == 0
-				player.AuxVarSetFlt "*_slDPS" 0 iIdx
+				player.AuxVarSetFlt "*_slBest" 0 iIdx
 			endif
 			let iIdx += 1
 		loop
+	endif
+
+	; "*_slGV" goes up when your bests change by a point in all, so Survey.txt looks at everything again
+	let fBest := 0
+	let iIdx := 0
+	while iIdx < 84
+		let fBest += player.AuxVarGetFlt "*_slBest" iIdx
+		let iIdx += 1
+	loop
+	let fDps := player.AuxVarGetFlt "*_slGVs"
+	let fDps := Abs (fDps - fBest)
+	if eval fDps >= 1 || (player.AuxVarGetFlt "*_slGV") == 0
+		player.AuxVarSetFlt "*_slGVs" fBest
+		let iK := player.AuxVarGetFlt "*_slGV"
+		let iK += 1
+		player.AuxVarSetFlt "*_slGV" iK
 	endif
 
 	; repair copies: the equipped weapon (slot 5) under the set condition
@@ -163,6 +205,20 @@ begin Function {}
 		if eval IsFormValid rItem
 			if eval (GetType rItem) == 40
 				let fCond := player.GetEquippedCurrentHealth 5
+				let fMax := GetHealth rItem
+				if fMax > 0
+					let fCond := fCond * 100 / fMax
+					if eval fCond < (player.AuxVarGetFlt "_slRep")
+						ListAddForm rRepL rItem
+					endif
+				endif
+			endif
+		endif
+		; and your body armor (slot 2)
+		let rItem := player.GetEquippedObject 2
+		if eval IsFormValid rItem
+			if eval (GetType rItem) == 24
+				let fCond := player.GetEquippedCurrentHealth 2
 				let fMax := GetHealth rItem
 				if fMax > 0
 					let fCond := fCond * 100 / fMax

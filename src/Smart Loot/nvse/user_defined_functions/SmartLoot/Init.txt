@@ -4,7 +4,15 @@
 ref rSurv
 
 begin Function {}
-	if eval (player.AuxVarGetFlt "_slInit") >= 10
+	if eval (player.AuxVarGetFlt "_slInit") >= 11
+		return
+	endif
+	; version 11 (2026-12-15): weapons and armor weighed up against yours (Rate.txt), for every save
+	player.AuxVarSetFlt "_slArmr" 1		; armor and headgear that beat yours (0 = off)
+	player.AuxVarSetFlt "_slThrow" 10	; grenades, mines and thrown weapons: up to 10 of each (0 = no cap)
+	player.AuxVarSetFlt "_slGearSell" 0	; other weapons and armor worth this many caps a pound, to sell (0 = left)
+	if eval (player.AuxVarGetFlt "_slInit") == 10
+		player.AuxVarSetFlt "_slInit" 11
 		return
 	endif
 	; version 10 (2026-12-05): learning (docs/smart-loot-engine.md), for every save
@@ -13,29 +21,29 @@ begin Function {}
 	player.AuxVarSetFlt "_slSupply" 3	; carry ammo for 3 hours of play at your recent rate
 	player.AuxVarSetFlt "_slAmmoSell" 0	; 1 = still take any ammo worth the caps per pound, to sell
 	if eval (player.AuxVarGetFlt "_slInit") == 9
-		player.AuxVarSetFlt "_slInit" 10
+		player.AuxVarSetFlt "_slInit" 11
 		return
 	endif
 	; version 9 (2026-11-18): the debug trace on again (SmartLoot.log in the game folder) while the
 	; Legion hit squads' corpses are reported unlooted; turn it off with player.AuxVarSetFlt "_slDebug" 0
 	player.AuxVarSetFlt "_slDebug" 1
 	if eval (player.AuxVarGetFlt "_slInit") == 8
-		player.AuxVarSetFlt "_slInit" 10
+		player.AuxVarSetFlt "_slInit" 11
 		return
 	endif
 	player.AuxVarSetFlt "_slCells" 200	; added in version 8: energy ammo kept as suit fuel, per kind
 	if eval (player.AuxVarGetFlt "_slInit") == 7
-		player.AuxVarSetFlt "_slInit" 10
+		player.AuxVarSetFlt "_slInit" 11
 		return
 	endif
 	; version 7: the debug trace off again, looting confirmed working (2026-11-16)
 	if eval (player.AuxVarGetFlt "_slInit") == 6
-		player.AuxVarSetFlt "_slInit" 10
+		player.AuxVarSetFlt "_slInit" 11
 		return
 	endif
 	player.AuxVarSetFlt "_slAjar" 1	; added in settings version 6: searched containers stay slightly open
 	if eval (player.AuxVarGetFlt "_slInit") == 5
-		player.AuxVarSetFlt "_slInit" 10
+		player.AuxVarSetFlt "_slInit" 11
 		return
 	endif
 	; the debug trace: version 5 turned it on while corpse currency was being missed, 7 off, 9 on
@@ -50,11 +58,11 @@ begin Function {}
 		if eval (player.AuxVarGetFlt "_slInit") < 2
 			player.AuxVarSetFlt "_slEnemy" 1
 		endif
-		player.AuxVarSetFlt "_slInit" 10
+		player.AuxVarSetFlt "_slInit" 11
 		return
 	endif
 	; a new save: every setting at its default
-	player.AuxVarSetFlt "_slInit" 10
+	player.AuxVarSetFlt "_slInit" 11
 	player.AuxVarSetFlt "_slBatt" 4		; fission batteries kept while you own power armor (Fission Power)
 	let rSurv := CompileScript "SmartLoot/InitSurvival.txt"
 	call rSurv
@@ -62,9 +70,9 @@ begin Function {}
 	player.AuxVarSetFlt "_slRad" 200	; reach, in game units (about 3 m)
 	player.AuxVarSetFlt "_slRatio" 10	; take items worth at least 10 caps a pound (0 = off)
 	player.AuxVarSetFlt "_slAmmo" 300	; ammo for carried weapons, up to 300 per calibre (0 = no cap)
-	player.AuxVarSetFlt "_slWeap" 10	; weapons at least 10% more DPS than your best (-1 = off)
+	player.AuxVarSetFlt "_slWeap" 10	; weapons and armor rated at least 10% above your best (-1 = off)
 	player.AuxVarSetFlt "_slWeak" 1		; skip weapons whose Strength requirement you don't meet
-	player.AuxVarSetFlt "_slRep" 60		; copies of your weapon when it is under 60% condition (0 = off)
+	player.AuxVarSetFlt "_slRep" 60		; copies of your weapon or body armor when it is under 60% condition (0 = off)
 	player.AuxVarSetFlt "_slAid" 5		; food, drink and other aid with weight: up to 5 of each (0 = off)
 	player.AuxVarSetFlt "_slRes" 25		; never fill the last 25 lb of carry weight
 	player.AuxVarSetFlt "_slLock" 1		; unlock unowned containers: 0 off, 1 with skill, 2 skill + a bobby pin

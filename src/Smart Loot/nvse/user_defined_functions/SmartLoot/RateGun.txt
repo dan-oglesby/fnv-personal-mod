@@ -1,0 +1,240 @@
+; Smart Loot: a weapon's rating in good condition, for you (2026-12-15; run by Rate.txt).
+; 1. Damage per hit: JIP GetCalculatedWeaponDamage (your skill and perks), plus the blast of its
+;    projectile (launchers), scaled by your Explosives skill.
+; 2. What gets through armor: the learned damage threshold of what you fight ("_slDT", Learn.txt; 5
+;    before anything is learned) comes off every hit, off each pellet of a shotgun, but a hit always
+;    does at least 20%.
+; 3. DPS: the Pip-Boy's own figure (JohnnyGuitar GetCalculatedWeaponDPS, with critical hits), less what
+;    the armor stops, then spread over reloads: a magazine's firing time against its reload time.
+; 4. The rating: 65% that lasting DPS, 35% damage per hit (as powers, so neither swamps the other).
+; 5. Then how well it suits you: accuracy and range; Skill and Strength you lack; weight; and ammo, from
+;    half marks with none for it to full marks with two magazines (6 to 60 rounds, boxed ones count).
+;    Melee and unarmed have no reload or ammo, but count 85% for having to get close. Explosive
+;    weapons count half: you can't use them up close.
+; tools/sim_gear_ratings.py runs the same sums over the load order.
+int iRgT
+int iRgPel
+int iRgClip
+int iRgUse
+int iRgSk
+int iRgN
+int iRgK
+int iRgNeed
+int iRgOwn
+int iRgLog
+float fRgHit
+float fRgDps
+float fRgRate
+float fRgDT
+float fRgNet
+float fRgEx
+float fRgExN
+float fRgTot
+float fRgSus
+float fRgMag
+float fRgRel
+float fRgS
+float fRgX
+ref rRgW
+ref rRgP
+ref rRgE
+ref rRgL
+ref rRgA
+ref rRgBox
+string_var sRgLog
+
+begin Function {rRgW}
+	SetFunctionValue 0
+	if eval (IsFormValid rRgW) == 0
+		return
+	endif
+	let iRgT := GetWeaponType rRgW
+	let iRgSk := GetWeaponSkill rRgW
+
+	; 1. a hit, and the blast
+	let fRgHit := GetCalculatedWeaponDamage rRgW
+	if fRgHit <= 0
+		let fRgHit := GetAttackDamage rRgW
+	endif
+	let fRgEx := 0
+	let rRgP := GetWeaponProjectile rRgW
+	if eval IsFormValid rRgP
+		let rRgE := GetProjectileExplosion rRgP
+		if eval IsFormValid rRgE
+			let fRgEx := GetExplosionTraitNumeric rRgE 1
+			let fRgX := player.GetAV Explosives
+			if fRgX > 100
+				let fRgX := 100
+			endif
+			let fRgEx := fRgEx * (0.5 + fRgX / 200)
+		endif
+	endif
+
+	; 2. through the armor you fight
+	let fRgDT := 5
+	if eval (player.AuxVarGetFlt "_slDTN") > 0
+		let fRgDT := player.AuxVarGetFlt "_slDT"
+	endif
+	let iRgPel := GetWeaponNumProjectiles rRgW
+	if iRgPel < 1
+		let iRgPel := 1
+	endif
+	let fRgNet := fRgHit - fRgDT * iRgPel
+	if eval fRgNet < (fRgHit * 0.2)
+		let fRgNet := fRgHit * 0.2
+	endif
+	let fRgExN := fRgEx - fRgDT
+	if eval fRgExN < (fRgEx * 0.2)
+		let fRgExN := fRgEx * 0.2
+	endif
+	let fRgTot := fRgNet + fRgExN
+	if fRgTot <= 0
+		return
+	endif
+
+	; 3. DPS, then over reloads
+	let fRgRate := GetWeaponAnimShotsPerSec rRgW
+	if fRgRate <= 0
+		let fRgRate := 1
+	endif
+	let fRgDps := GetCalculatedWeaponDPS rRgW
+	; critical hits can't more than double it (some records have absurd critical chances)
+	let fRgX := fRgHit * fRgRate * 2
+	if fRgDps > fRgX
+		let fRgDps := fRgX
+	endif
+	let fRgSus := fRgExN * fRgRate
+	if fRgHit > 0
+		let fRgSus := fRgSus + fRgDps * fRgNet / fRgHit
+	endif
+	if iRgT > 2
+		let iRgClip := GetWeaponClipRounds rRgW
+		let iRgUse := GetWeaponAmmoUse rRgW
+		if iRgUse < 1
+			let iRgUse := 1
+		endif
+		let fRgMag := iRgClip / iRgUse
+		if fRgMag < 1
+			let fRgMag := 1
+		endif
+		let fRgMag := fRgMag / fRgRate
+		let fRgRel := GetWeaponAnimReloadTime rRgW
+		if fRgRel <= 0
+			let fRgRel := 2
+		elseif fRgRel < 1
+			; loaded a round at a time
+			let fRgRel := fRgRel * iRgClip + 1
+		endif
+		let fRgSus := fRgSus * fRgMag / (fRgMag + fRgRel)
+	endif
+
+	; 4. the rating
+	let fRgS := (fRgSus ^ 0.65) * (fRgTot ^ 0.35)
+
+	; 5. how well it suits you
+	if iRgT <= 2
+		let fRgS := fRgS * 0.85
+	else
+		if iRgPel <= 2
+			let fRgX := GetWeaponMinSpread rRgW
+			let fRgS := fRgS / (1 + 0.08 * fRgX)
+		endif
+		let fRgX := GetWeaponMaxRange rRgW
+		let fRgX := 0.85 + fRgX / 10000
+		if fRgX < 0.9
+			let fRgX := 0.9
+		elseif fRgX > 1.1
+			let fRgX := 1.1
+		endif
+		let fRgS := fRgS * fRgX
+		if fRgEx > 20
+			let fRgS := fRgS * 0.5
+		endif
+	endif
+	; Skill you lack: 0.6% a point, at most 40%
+	let fRgX := GetWeaponRequiredSkill rRgW
+	if iRgSk == 41
+		let fRgX -= player.GetAV Guns
+	elseif iRgSk == 34
+		let fRgX -= player.GetAV EnergyWeapons
+	elseif iRgSk == 35
+		let fRgX -= player.GetAV Explosives
+	elseif iRgSk == 38
+		let fRgX -= player.GetAV MeleeWeapons
+	elseif iRgSk == 45
+		let fRgX -= player.GetAV Unarmed
+	else
+		let fRgX := 0
+	endif
+	if fRgX > 66
+		let fRgX := 66
+	endif
+	if fRgX > 0
+		let fRgS := fRgS * (1 - 0.006 * fRgX)
+	endif
+	; Strength you lack: 5% a point, at most 30%
+	let fRgX := GetWeaponRequiredStrength rRgW
+	let fRgX -= player.GetAV Strength
+	if fRgX > 6
+		let fRgX := 6
+	endif
+	if fRgX > 0
+		let fRgS := fRgS * (1 - 0.05 * fRgX)
+	endif
+	; weight: 0.5% a pound, at most 30%
+	let fRgX := GetWeight rRgW
+	if fRgX > 60
+		let fRgX := 60
+	endif
+	let fRgS := fRgS * (1 - 0.005 * fRgX)
+	; ammo: the rounds you carry that it can fire
+	if iRgT > 2
+		let rRgL := GetWeaponAmmo rRgW
+		if eval IsFormValid rRgL
+			let iRgOwn := 0
+			let iRgN := 1
+			let iRgLog := 0
+			if eval (GetType rRgL) != 41
+				let iRgN := ListGetCount rRgL
+				let iRgLog := 1	; a list of ammo types
+			endif
+			let iRgK := 0
+			while iRgK < iRgN
+				let rRgA := rRgL
+				if iRgLog == 1
+					let rRgA := ListGetNthForm rRgL iRgK
+				endif
+				let iRgK += 1
+				if eval IsFormValid rRgA
+					let iRgOwn += player.GetItemCount rRgA
+					let rRgBox := AuxVarGetRef "*_abBox" 0 rRgA
+					if eval IsFormValid rRgBox
+						let iRgOwn += (player.GetItemCount rRgBox) * (AuxVarGetFlt "*_abN" 0 rRgA)
+					endif
+				endif
+			loop
+			let iRgNeed := iRgClip * 2
+			if iRgNeed < 6
+				let iRgNeed := 6
+			elseif iRgNeed > 60
+				let iRgNeed := 60
+			endif
+			if iRgOwn < iRgNeed
+				let fRgX := iRgOwn
+				let fRgS := fRgS * (0.5 + 0.5 * fRgX / iRgNeed)
+			endif
+		endif
+	endif
+	SetFunctionValue fRgS
+	; the debug trace, when its rating changes by a point or more
+	if eval (player.AuxVarGetFlt "_slDebug") == 1
+		let fRgX := AuxVarGetFlt "*_slRtL" 0 rRgW
+		let fRgX := Abs (fRgX - 1 - fRgS)
+		if fRgX >= 1
+			let fRgX := fRgS + 1
+			AuxVarSetFlt "*_slRtL" fRgX 0 rRgW
+			let sRgLog := sv_Construct "rate: %i %n = %.1f (hit %.0f, blast %.0f, armor DT %.1f, DPS %.0f, lasting %.0f)" rRgW rRgW fRgS fRgHit fRgEx fRgDT fRgDps fRgSus
+			PrintF "SmartLoot.log" sRgLog
+		endif
+	endif
+end

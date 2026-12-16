@@ -1,0 +1,48 @@
+; Smart Loot: notes one weapon or piece of armor within reach (2026-12-15; run by Survey.txt): if it's
+; the best so far of what it's up against (Slot.txt), its rating goes in "*_slRch" on the player, and
+; Judge.txt then leaves anything lesser. What you couldn't take (quest items, not playable, too heavy to
+; carry now) doesn't count, or it would keep you from the next best. Returns 1 if it's rated above
+; your own best, whether or not you have room for it.
+int iWgM
+int iWgS
+float fWgC
+float fWgR
+float fWgRoom
+ref rWgI
+ref rWgFn
+
+begin Function {rWgI, fWgC, iWgM}
+	SetFunctionValue 0
+	if eval (IsPlayable rWgI) == 0
+		return
+	endif
+	if eval (IsQuestItem rWgI) && (player.AuxVarGetFlt "_slQuest") == 0
+		return
+	endif
+	let rWgFn := CompileScript "SmartLoot/Slot.txt"
+	if eval (IsFormValid rWgFn) == 0
+		return
+	endif
+	let iWgS := call rWgFn rWgI
+	if iWgS < 0
+		return
+	endif
+	let rWgFn := CompileScript "SmartLoot/Rate.txt"
+	if eval (IsFormValid rWgFn) == 0
+		return
+	endif
+	let fWgR := call rWgFn rWgI fWgC iWgM
+	if eval fWgR <= (player.AuxVarGetFlt "*_slBest" iWgS)
+		return
+	endif
+	SetFunctionValue 1
+	let fWgRoom := player.GetAV CarryWeight
+	let fWgRoom -= player.GetAV InventoryWeight
+	if eval (GetWeight rWgI) > fWgRoom
+		return
+	endif
+	if eval fWgR > (player.AuxVarGetFlt "*_slRch" iWgS)
+		player.AuxVarSetFlt "*_slRch" fWgR iWgS
+		player.AuxVarSetFlt "*_slRchN" 1
+	endif
+end

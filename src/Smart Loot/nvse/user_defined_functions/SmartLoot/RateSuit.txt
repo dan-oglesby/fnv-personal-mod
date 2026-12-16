@@ -1,0 +1,107 @@
+; Smart Loot: a piece of armor's rating in good condition (2026-12-15; run by Rate.txt), in points of
+; damage threshold.
+; 1. Its DT, plus 0.3 for each 1% of damage resistance.
+; 2. Its enchantment: 2 a point of a SPECIAL stat, 0.15 a point of a skill, 1 a point of critical
+;    chance or DT, 0.1 a point of action points, 0.05 a point of carry weight, radiation or poison
+;    resistance, 0.03 a point of the other resistances. What it takes away counts against it.
+; 3. Less for what it costs you: medium armor 5%, heavy 10% (they slow you down); 0.5% a pound, at most
+;    25%; and 30% for a faction's outfit, a disguise that turns its enemies on you (the game's own
+;    outfit warning scripts). Power armor you aren't trained to wear is worth nothing.
+int iRsN
+int iRsK
+int iRsAv
+int iRsCl
+int iRsPA
+float fRsS
+float fRsM
+float fRsP
+float fRsTmp
+ref rRsA
+ref rRsE
+ref rRsB
+ref rRsSc
+string_var sRsLog
+
+begin Function {rRsA}
+	SetFunctionValue 0
+	if eval (IsFormValid rRsA) == 0
+		return
+	endif
+	let iRsPA := GetPCCanUsePowerArmor
+	if eval (IsPowerArmor rRsA) && iRsPA == 0
+		return
+	endif
+	let fRsS := GetArmorDT rRsA
+	let fRsTmp := GetArmorAR rRsA	; in hundredths of a percent
+	let fRsS := fRsS + fRsTmp * 0.003
+	let rRsE := GetObjectEffect rRsA
+	if eval IsFormValid rRsE
+		let iRsN := GetNumEffects rRsE
+		let iRsK := 0
+		while iRsK < iRsN
+			let rRsB := GetNthEffectBase rRsE iRsK
+			let fRsM := GetNthEffectTraitNumeric rRsE iRsK 0
+			let iRsK += 1
+			if eval (IsFormValid rRsB) == 0
+				continue
+			endif
+			let iRsAv := GetBaseEffectAV rRsB
+			let fRsP := 0
+			if iRsAv >= 5 && iRsAv <= 11
+				let fRsP := 2
+			elseif iRsAv >= 32 && iRsAv <= 45
+				let fRsP := 0.15
+			elseif iRsAv == 14 || iRsAv == 76
+				let fRsP := 1
+			elseif iRsAv == 18
+				let fRsP := 0.3
+			elseif iRsAv == 12
+				let fRsP := 0.1
+			elseif iRsAv == 13 || iRsAv == 19 || iRsAv == 20
+				let fRsP := 0.05
+			elseif iRsAv >= 52 && iRsAv <= 56
+				let fRsP := 0.03
+			endif
+			; flag 2 = detrimental
+			if eval GetBaseEffectFlag rRsB 2
+				let fRsP := 0 - fRsP
+			endif
+			let fRsS := fRsS + fRsP * fRsM
+		loop
+	endif
+	if fRsS <= 0
+		return
+	endif
+	let iRsCl := GetArmorClass rRsA
+	if iRsCl == 3
+		let fRsS := fRsS * 0.9
+	elseif iRsCl == 2
+		let fRsS := fRsS * 0.95
+	endif
+	let fRsTmp := GetWeight rRsA
+	if fRsTmp > 50
+		let fRsTmp := 50
+	endif
+	let fRsS := fRsS * (1 - 0.005 * fRsTmp)
+	let rRsSc := GetScript rRsA
+	if eval IsFormValid rRsSc
+		; FalloutNV.esm: NCR, Legion, Brotherhood, Great Khans, Powder Gangers, White Glove Society
+		if eval (rRsSc == (BuildRef 0 1224764)) || (rRsSc == (BuildRef 0 1205483)) || (rRsSc == (BuildRef 0 1264495))
+			let fRsS := fRsS * 0.7
+		elseif eval (rRsSc == (BuildRef 0 1264496)) || (rRsSc == (BuildRef 0 1264497)) || (rRsSc == (BuildRef 0 1454358))
+			let fRsS := fRsS * 0.7
+		endif
+	endif
+	SetFunctionValue fRsS
+	if eval (player.AuxVarGetFlt "_slDebug") == 1
+		let fRsTmp := AuxVarGetFlt "*_slRtL" 0 rRsA
+		let fRsTmp := Abs (fRsTmp - 1 - fRsS)
+		if fRsTmp >= 0.5
+			let fRsTmp := fRsS + 1
+			AuxVarSetFlt "*_slRtL" fRsTmp 0 rRsA
+			let fRsTmp := GetArmorDT rRsA
+			let sRsLog := sv_Construct "rate: %i %n = %.1f (DT %.0f, class %.0f)" rRsA rRsA fRsS fRsTmp iRsCl
+			PrintF "SmartLoot.log" sRsLog
+		endif
+	endif
+end

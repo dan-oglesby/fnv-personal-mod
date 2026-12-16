@@ -1,16 +1,20 @@
 ; Smart Loot: page 1 buttons. 0 on/off; 1 reach 150 > 200 > 300 > 450; 2 caps a pound
-; off > 5 > 10 > 20 > 50; 3 ammo cap 100 > 200 > 300 > 500 > none; 4 weapon upgrades off > any >
-; 10 > 25 percent; 5 too weak: take or leave; 6 repair spares off > 40 > 60 > 80 percent;
-; 7 page 2; 8 close.
+; off > 5 > 10 > 20 > 50; 3 ammo cap 100 > 200 > 300 > 500 > none; 4 weapons and
+; armor (page 4); 5 repair spares off > 40 > 60 > 80 percent; 6 page 2; 7 close.
 int iBtn
 float fVal
 ref rNext
 
 begin Function {iBtn}
-	if iBtn == 8
+	if iBtn == 7
 		return
 	endif
-	if iBtn == 7
+	if iBtn == 4
+		let rNext := CompileScript "SmartLoot/Open4.txt"
+		call rNext
+		return
+	endif
+	if iBtn == 6
 		let rNext := CompileScript "SmartLoot/Open2.txt"
 		call rNext
 		return
@@ -58,22 +62,7 @@ begin Function {iBtn}
 			let fVal := 0
 		endif
 		player.AuxVarSetFlt "_slAmmo" fVal
-	elseif iBtn == 4
-		let fVal := player.AuxVarGetFlt "_slWeap"
-		if fVal < 0
-			let fVal := 0
-		elseif fVal < 10
-			let fVal := 10
-		elseif fVal < 25
-			let fVal := 25
-		else
-			let fVal := -1
-		endif
-		player.AuxVarSetFlt "_slWeap" fVal
 	elseif iBtn == 5
-		let fVal := 1 - (player.AuxVarGetFlt "_slWeak")
-		player.AuxVarSetFlt "_slWeak" fVal
-	elseif iBtn == 6
 		let fVal := player.AuxVarGetFlt "_slRep"
 		if fVal <= 0
 			let fVal := 40

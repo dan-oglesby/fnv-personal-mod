@@ -1,0 +1,47 @@
+; Smart Loot: which of your bests a weapon or piece of armor is up against (2026-12-15), as an index of
+; "*_slBest" (Want.txt) and "*_slRch" (Weigh.txt):
+;   weapons: its skill's actor value code, or 0 (your best overall) when you keep no best for that skill.
+;   armor: 81 body, 82 head, 83 eyes and face.
+; Returns -1 for what isn't weighed up: grenades, mines and thrown weapons (supplies, see Judge.txt),
+; weapons you're too weak for (setting), power armor without the training, other clothing slots.
+int iSlT
+int iSlM
+int iSlS
+int iSlPA
+ref rSlI
+
+begin Function {rSlI}
+	SetFunctionValue -1
+	if eval (IsFormValid rSlI) == 0
+		return
+	endif
+	let iSlT := GetType rSlI
+	if iSlT == 40
+		if eval (GetWeaponType rSlI) >= 10
+			return
+		endif
+		if eval (player.AuxVarGetFlt "_slWeak") == 1 && (GetWeaponRequiredStrength rSlI) > (player.GetAV Strength)
+			return
+		endif
+		let iSlS := GetWeaponSkill rSlI
+		if iSlS < 1 || iSlS > 79
+			let iSlS := 0
+		elseif eval (player.AuxVarGetFlt "*_slBest" iSlS) <= 0
+			let iSlS := 0
+		endif
+		SetFunctionValue iSlS
+	elseif iSlT == 24
+		let iSlPA := GetPCCanUsePowerArmor
+		if eval (IsPowerArmor rSlI) && iSlPA == 0
+			return
+		endif
+		let iSlM := GetEquipmentSlotsMask rSlI
+		if eval (LogicalAnd iSlM 4)
+			SetFunctionValue 81	; upper body
+		elseif eval (LogicalAnd iSlM 1539)
+			SetFunctionValue 82	; head, hair, headband, hat
+		elseif eval (LogicalAnd iSlM 18432)
+			SetFunctionValue 83	; eyeglasses, mask
+		endif
+	endif
+end

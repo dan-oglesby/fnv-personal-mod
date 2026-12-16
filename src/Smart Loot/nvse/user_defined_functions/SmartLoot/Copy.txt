@@ -1,0 +1,60 @@
+; Smart Loot: the best copy of a weapon or piece of armor that rCpH (you, a corpse or a container)
+; holds (2026-12-15). Returns its condition, 0 to 1 (1 when there's nothing to say otherwise); the player
+; gets "*_slCpM" = the number of weapon mods fitted to it and "*_slCpN" = its place in xNVSE's list of
+; copies (GetInvRefsForItem), -1 if none, so Box.txt can take that very copy.
+int iCpN
+int iCpM
+int iCpF
+float fCpC
+float fCpX
+float fCpTop
+float fCpRet
+array_var aCpRefs
+array_var aCpEl
+ref rCpH
+ref rCpI
+ref rCpR
+
+begin Function {rCpH, rCpI}
+	SetFunctionValue 1
+	player.AuxVarSetFlt "*_slCpM" 0
+	player.AuxVarSetFlt "*_slCpN" -1
+	if eval (IsFormValid rCpH) == 0 || (IsFormValid rCpI) == 0
+		return
+	endif
+	let aCpRefs := rCpH.GetInvRefsForItem rCpI
+	if eval aCpRefs == Ar_Null
+		return
+	endif
+	let fCpRet := 1
+	let fCpTop := -1
+	let iCpN := 0
+	foreach aCpEl <- aCpRefs
+		let rCpR := aCpEl["value"]
+		if eval IsFormValid rCpR
+			let fCpC := rCpR.GetItemRefCurrentHealth 1
+			let iCpF := rCpR.GetWeaponRefModFlags
+			let iCpM := 0
+			if eval (LogicalAnd iCpF 1)
+				let iCpM += 1
+			endif
+			if eval (LogicalAnd iCpF 2)
+				let iCpM += 1
+			endif
+			if eval (LogicalAnd iCpF 4)
+				let iCpM += 1
+			endif
+			let fCpX := fCpC + 0.05 * iCpM
+			if fCpX > fCpTop
+				let fCpTop := fCpX
+				let fCpRet := fCpC
+				player.AuxVarSetFlt "*_slCpM" iCpM
+				player.AuxVarSetFlt "*_slCpN" iCpN
+			endif
+		endif
+		let iCpN += 1
+	loop
+	let aCpRefs := Ar_Null
+	let aCpEl := Ar_Null
+	SetFunctionValue fCpRet
+end

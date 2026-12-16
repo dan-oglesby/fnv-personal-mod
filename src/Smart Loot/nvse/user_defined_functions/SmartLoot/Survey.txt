@@ -1,0 +1,102 @@
+; Smart Loot: looks over the weapons and armor of one loose item, corpse or container before anything is
+; picked up (2026-12-15; run by Tick.txt for everything in reach), so that of several finds better than
+; yours only the best is taken. Weigh.txt keeps the best rating in reach. Owned things and locked
+; containers don't count: a locked one is judged on the next check, once it has been opened.
+; Kept cheap: when nothing in it beats yours, "*_slSvK" on the reference remembers that, and it isn't
+; rated again (here, in Box.txt or by Tick.txt) until your own bests or the settings change ("*_slGV",
+; Want.txt) or its number of item stacks does. A battlefield of corpses is gone over once, not on every check.
+int iSvT
+int iSvN
+int iSvK
+int iSvM
+int iSvF
+int iSvHit
+int iSvKey
+float fSvC
+ref rSvR
+ref rSvB
+ref rSvI
+ref rSvFn
+ref rSvCopy
+ref rSvWeigh
+
+begin Function {rSvR}
+	if eval (IsFormValid rSvR) == 0
+		return
+	endif
+	let iSvKey := player.AuxVarGetFlt "*_slGV"
+	let iSvKey := iSvKey * 1000 + 1
+	let rSvB := rSvR.GetBaseObject
+	let iSvT := GetType rSvB
+	let iSvN := 0
+	if iSvT == 27 || (iSvT >= 42 && iSvT <= 45)
+		let iSvN := rSvR.GetNumItems
+		let iSvKey += iSvN
+	elseif iSvT != 40 && iSvT != 24
+		return
+	endif
+	if eval (rSvR.AuxVarGetFlt "*_slSvK") == iSvKey
+		return
+	endif
+	let rSvWeigh := CompileScript "SmartLoot/Weigh.txt"
+	let rSvCopy := CompileScript "SmartLoot/Copy.txt"
+	let rSvFn := CompileScript "SmartLoot/Owned.txt"
+	if eval (IsFormValid rSvWeigh) == 0 || (IsFormValid rSvCopy) == 0 || (IsFormValid rSvFn) == 0
+		return
+	endif
+	if iSvT == 40 || iSvT == 24
+		if eval (rSvR.HasLoaded3D) == 0
+			return
+		endif
+		if eval (call rSvFn rSvR) == 1
+			return
+		endif
+		let fSvC := rSvR.GetItemRefCurrentHealth 1
+		let iSvF := rSvR.GetWeaponRefModFlags
+		let iSvM := 0
+		if eval (LogicalAnd iSvF 1)
+			let iSvM += 1
+		endif
+		if eval (LogicalAnd iSvF 2)
+			let iSvM += 1
+		endif
+		if eval (LogicalAnd iSvF 4)
+			let iSvM += 1
+		endif
+		let iSvHit := call rSvWeigh rSvB fSvC iSvM
+		if iSvHit == 0
+			rSvR.AuxVarSetFlt "*_slSvK" iSvKey
+		endif
+		return
+	endif
+	if iSvT == 27
+		if eval rSvR.GetLocked
+			return
+		endif
+		if eval (call rSvFn rSvR) == 1
+			return
+		endif
+	endif
+	let iSvHit := 0
+	let iSvK := 0
+	while iSvK < iSvN
+		let rSvI := rSvR.GetInventoryObject iSvK
+		let iSvK += 1
+		if eval (IsFormValid rSvI) == 0
+			continue
+		endif
+		let iSvT := GetType rSvI
+		if iSvT != 40 && iSvT != 24
+			continue
+		endif
+		let fSvC := call rSvCopy rSvR rSvI
+		let iSvM := player.AuxVarGetFlt "*_slCpM"
+		let iSvF := call rSvWeigh rSvI fSvC iSvM
+		if iSvF == 1
+			let iSvHit := 1
+		endif
+	loop
+	if iSvHit == 0
+		rSvR.AuxVarSetFlt "*_slSvK" iSvKey
+	endif
+end

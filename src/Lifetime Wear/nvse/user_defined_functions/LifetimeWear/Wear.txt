@@ -25,6 +25,7 @@ ref rWrF
 ref rWrInv
 ref rWrPick
 ref rWrScrapF
+string_var sWrLog
 
 begin Function {rWrF, fWrD, iWrSlot}
 	if eval (IsFormValid rWrF) == 0
@@ -108,5 +109,8 @@ begin Function {rWrF, fWrD, iWrSlot}
 	endif
 	AuxVarSetFlt "_lwW" 0 0 rWrF
 	AuxVarSetFlt "_lwM" 0 0 rWrF
-	PrintF "LifetimeWear.log" "%n worn out (life %.0f condition points)" rWrF fWrLife
+	; PrintF takes just the file and one string (2026-12-15: passing it the values kept this whole file
+	; from compiling, so nothing ever wore out)
+	let sWrLog := sv_Construct "%n worn out (life %.0f condition points)" rWrF fWrLife
+	PrintF "LifetimeWear.log" sWrLog
 end

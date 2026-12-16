@@ -7,7 +7,7 @@
 ;    shots per weapon, and all shots on the player.
 ; 3. The armor you fight: the damage threshold of what you shot at, averaged slowly into "_slDT"
 ;    (each pass's shots move it 2% each toward their average, at most 20% a pass; "_slDTN" counts
-;    passes with samples). Rank.txt and Eff.txt use it to judge ammo and weapons.
+;    passes with samples). Rank.txt and RateGun.txt use it to judge ammo and weapons.
 int iLnN
 int iLnK
 float fLnGd
